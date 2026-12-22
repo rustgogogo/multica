@@ -44,6 +44,10 @@ type AutopilotService struct {
 	TaskSvc      *TaskService
 	Entitlements entitlement.Provider
 	QuotaMetrics AutopilotQuotaMetrics
+
+	// systemRunners executes system autopilots by system_type. See
+	// autopilot_system.go.
+	systemRunners map[string]SystemAutopilotRunner
 }
 
 // DefaultAutopilotTriggerTimezone is the timezone used to render Autopilot
@@ -611,6 +615,9 @@ func (s *AutopilotService) dispatchAutopilot(
 	idempotencyKey string,
 	metering autopilotRunMetering,
 ) (*db.AutopilotRun, dispatch.ReasonCode, error) {
+	if autopilot.SystemType.Valid {
+		return s.dispatchSystemAutopilot(ctx, autopilot, triggerID, source, payload, plannedAt, actorUserID, idempotencyKey)
+	}
 	if reason, code, skip := s.shouldSkipDispatch(ctx, autopilot, actorUserID, triggerID); skip {
 		run, err := s.recordSkippedRun(ctx, autopilot, triggerID, source, payload, plannedAt, webhookDeliveryID, reason)
 		return run, code, err
@@ -664,6 +671,9 @@ func (s *AutopilotService) dispatchAutopilotRun(
 	run *db.AutopilotRun,
 	actorUserID pgtype.UUID,
 ) (*db.AutopilotRun, dispatch.ReasonCode, error) {
+	if autopilot.SystemType.Valid {
+		return s.runSystemAutopilot(ctx, autopilot, source, run, actorUserID)
+	}
 	if err := s.guardAutopilotProjectAccess(ctx, autopilot, run, actorUserID); err != nil {
 		if skipped, code := s.handleDispatchSkip(ctx, autopilot, run, err); skipped != nil {
 			return skipped, code, nil

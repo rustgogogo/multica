@@ -183,14 +183,18 @@ export function AutopilotRowActions({ row }: { row: Autopilot }) {
             {t(($) => $.actions.resume)}
           </DropdownMenuItem>
         )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          variant="destructive"
-          onClick={() => setDeleteOpen(true)}
-        >
-          <Trash2 className="size-3.5" />
-          {t(($) => $.actions.delete)}
-        </DropdownMenuItem>
+        {!row.system_type && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => setDeleteOpen(true)}
+            >
+              <Trash2 className="size-3.5" />
+              {t(($) => $.actions.delete)}
+            </DropdownMenuItem>
+          </>
+        )}
       </CollectionRowMenu>
       <DeleteAutopilotsDialog
         rows={[row]}
@@ -216,6 +220,9 @@ export function AutopilotBatchToolbar({
 
   const anyActive = rows.some((r) => r.status === "active");
   const anyPaused = rows.some((r) => r.status === "paused");
+  // System autopilots (e.g. TAPD sync) are server-managed and cannot be
+  // deleted; batch delete only targets user-created rows.
+  const deletableRows = rows.filter((r) => !r.system_type);
 
   return (
     <>
@@ -240,19 +247,21 @@ export function AutopilotBatchToolbar({
             {t(($) => $.actions.resume)}
           </Button>
         )}
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-destructive hover:text-destructive"
-          onClick={() => setDeleteOpen(true)}
-        >
-          <Trash2 className="mr-1 size-3.5" />
-          {t(($) => $.actions.delete)}
-        </Button>
+        {deletableRows.length > 0 && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-destructive hover:text-destructive"
+            onClick={() => setDeleteOpen(true)}
+          >
+            <Trash2 className="mr-1 size-3.5" />
+            {t(($) => $.actions.delete)}
+          </Button>
+        )}
       </CollectionBatchBar>
 
       <DeleteAutopilotsDialog
-        rows={rows}
+        rows={deletableRows}
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         onDeleted={onClear}

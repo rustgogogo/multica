@@ -61,6 +61,10 @@ type AutopilotResponse struct {
 	LastRunAt          *string `json:"last_run_at"`
 	CreatedAt          string  `json:"created_at"`
 	UpdatedAt          string  `json:"updated_at"`
+	// SystemType is set on autopilots managed by an integration (for example
+	// "tapd_sync"). They run in-process, cannot be deleted, and only accept
+	// schedule triggers. Nil for member-created autopilots.
+	SystemType *string `json:"system_type"`
 
 	// List-endpoint-only derived fields (absent on the detail/create/update
 	// responses and on older servers — clients must treat them as optional).
@@ -224,6 +228,7 @@ func autopilotToResponse(a db.Autopilot, subscribers []db.AutopilotSubscriber) A
 		LastRunAt:          timestampToPtr(a.LastRunAt),
 		CreatedAt:          timestampToString(a.CreatedAt),
 		UpdatedAt:          timestampToString(a.UpdatedAt),
+		SystemType:         textToPtr(a.SystemType),
 		Subscribers:        subResp,
 	}
 }
@@ -1121,7 +1126,15 @@ func (h *Handler) UpdateAutopilot(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "status must be active, paused or archived")
 			return
 		}
+		if *req.Status == "archived" && prev.SystemType.Valid {
+			writeError(w, http.StatusConflict, "system autopilots cannot be archived")
+			return
+		}
 		params.Status = pgtype.Text{String: *req.Status, Valid: true}
+	}
+	if req.ExecutionMode != nil && prev.SystemType.Valid && *req.ExecutionMode != prev.ExecutionMode {
+		writeError(w, http.StatusConflict, "the execution mode of a system autopilot cannot be changed")
+		return
 	}
 	if req.ExecutionMode != nil {
 		if m := *req.ExecutionMode; m != "create_issue" && m != "run_only" {
@@ -1430,6 +1443,11 @@ func (h *Handler) DeleteAutopilot(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if ap.SystemType.Valid {
+		// Owned by an integration; disconnecting the integration pauses it.
+		writeError(w, http.StatusConflict, "system autopilots cannot be deleted")
+		return
+	}
 	userID := uuidToString(actor.UserID)
 
 	// Product "delete" is archival: stop future triggers and hide the
@@ -1650,6 +1668,10 @@ func (h *Handler) CreateAutopilotTrigger(w http.ResponseWriter, r *http.Request)
 		// trigger kind. Surface stragglers with 400 so callers move to
 		// schedule or webhook.
 		writeError(w, http.StatusBadRequest, "kind must be schedule or webhook")
+		return
+	}
+	if ap.SystemType.Valid && req.Kind != "schedule" {
+		writeError(w, http.StatusBadRequest, "system autopilots only support schedule triggers")
 		return
 	}
 	if req.Kind == "schedule" && (req.CronExpression == nil || *req.CronExpression == "") {
@@ -2439,6 +2461,41 @@ func (h *Handler) GetAutopilotRun(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	writeJSON(w, http.StatusOK, runToResponse(run))
+}
+
+// StopAutopilotRun stops a running run of a system autopilot (for example a
+// TAPD sync). Agent runs are stopped by cancelling their task instead.
+func (h *Handler) StopAutopilotRun(w http.ResponseWriter, r *http.Request) {
+	workspaceID := h.resolveWorkspaceID(r)
+	autopilot, ok := h.loadAutopilotInWorkspace(w, r, chi.URLParam(r, "id"), workspaceID)
+	if !ok {
+		return
+	}
+	if !autopilot.SystemType.Valid {
+		writeError(w, http.StatusBadRequest, "only system autopilot runs can be stopped")
+		return
+	}
+	if _, ok := h.requireAutopilotWrite(w, r, autopilot, workspaceID); !ok {
+		return
+	}
+	runUUID, ok := parseUUIDOrBadRequest(w, chi.URLParam(r, "runId"), "run id")
+	if !ok {
+		return
+	}
+	run, err := h.AutopilotService.StopSystemRun(r.Context(), autopilot, runUUID)
+	switch {
+	case errors.Is(err, service.ErrSystemRunNotFound):
+		writeError(w, http.StatusNotFound, "run not found")
+		return
+	case errors.Is(err, service.ErrSystemRunNotRunning):
+		writeError(w, http.StatusConflict, "run is not running")
+		return
+	case err != nil:
+		slog.Warn("stop autopilot run failed", "run_id", uuidToString(runUUID), "error", err)
+		writeError(w, http.StatusInternalServerError, "failed to stop run")
+		return
+	}
 	writeJSON(w, http.StatusOK, runToResponse(run))
 }
 

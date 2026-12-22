@@ -12,8 +12,11 @@ export type RunNowToastKind = "success" | "warning" | "error";
 // non-success outcome the user must be warned/errored about.
 export function runNowToastKind(status: string | undefined): RunNowToastKind {
   switch (status) {
+    // System autopilots run in-process, so "run now" can return a run that
+    // already finished ("completed").
     case "issue_created":
     case "running":
+    case "completed":
       return "success";
     case "skipped":
       // Admission blocked / target not ready — recoverable, informational.

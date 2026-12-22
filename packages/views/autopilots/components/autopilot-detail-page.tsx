@@ -159,10 +159,11 @@ function WebhookPayloadSlot({ autopilotId, runId }: { autopilotId: string; runId
   return <WebhookPayloadPreview payload={data.trigger_payload} />;
 }
 
-// Stops a run_only run by cancelling its task. The server then fails the run
-// and broadcasts autopilot:run_done, which refetches this list, so the row
-// needs no local status patch.
-function StopRunButton({ taskId }: { taskId: string }) {
+// Stops a running run: a run_only run by cancelling its task, a system
+// autopilot run (e.g. TAPD sync) through the run stop endpoint. The server
+// then fails the run and broadcasts autopilot:run_done, which refetches this
+// list, so the row needs no local status patch.
+function StopRunButton({ onStop }: { onStop: () => Promise<unknown> }) {
   const { t } = useT("autopilots");
   const [stopping, setStopping] = useState(false);
 
@@ -170,7 +171,7 @@ function StopRunButton({ taskId }: { taskId: string }) {
     if (stopping) return;
     setStopping(true);
     try {
-      await api.cancelTaskById(taskId);
+      await onStop();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t(($) => $.run.stop_failed));
       setStopping(false);
@@ -197,11 +198,14 @@ function RunRow({
   agentId,
   agentName,
   canStop = false,
+  isSystem = false,
 }: {
   run: AutopilotRun;
   agentId: string;
   agentName: string;
   canStop?: boolean;
+  /** System autopilot runs execute in the server and have no task. */
+  isSystem?: boolean;
 }) {
   const { t, i18n } = useT("autopilots");
   const wsPaths = useWorkspacePaths();
@@ -269,8 +273,14 @@ function RunRow({
           }
         />
       )}
-      {canStop && run.task_id && !run.issue_id && run.status === "running" && (
-        <StopRunButton taskId={run.task_id} />
+      {canStop && !run.issue_id && run.status === "running" && (run.task_id || isSystem) && (
+        <StopRunButton
+          onStop={() =>
+            run.task_id
+              ? api.cancelTaskById(run.task_id)
+              : api.stopAutopilotRun(run.autopilot_id, run.id)
+          }
+        />
       )}
     </>
   );
@@ -293,11 +303,13 @@ function RunHistoryList({
   agentId,
   agentName,
   canStop,
+  isSystem,
 }: {
   runs: AutopilotRun[];
   agentId: string;
   agentName: string;
   canStop: boolean;
+  isSystem: boolean;
 }) {
   const visibleRuns = runs.filter((run) => run.status !== "skipped");
   const skippedRuns = runs.filter((run) => run.status === "skipped");
@@ -305,7 +317,14 @@ function RunHistoryList({
   return (
     <ObjectSectionCard>
       {visibleRuns.map((run) => (
-        <RunRow key={run.id} run={run} agentId={agentId} agentName={agentName} canStop={canStop} />
+        <RunRow
+          key={run.id}
+          run={run}
+          agentId={agentId}
+          agentName={agentName}
+          canStop={canStop}
+          isSystem={isSystem}
+        />
       ))}
       {skippedRuns.length > 0 && (
         <SkippedRunsGroup runs={skippedRuns} agentId={agentId} agentName={agentName} />
@@ -1218,7 +1237,7 @@ export function AutopilotDetailPage({ autopilotId }: { autopilotId: string }) {
                 <Link2 className="size-3.5" />
                 {t(($) => $.detail.copy_link)}
               </DropdownMenuItem>
-              {canWrite && (
+              {canWrite && !autopilot.system_type && (
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem variant="destructive" onClick={() => setDeleteConfirmOpen(true)}>
@@ -1345,6 +1364,7 @@ export function AutopilotDetailPage({ autopilotId }: { autopilotId: string }) {
               agentId={autopilot.assignee_id}
               agentName={getActorName(autopilot.assignee_type, autopilot.assignee_id)}
               canStop={canWrite}
+              isSystem={!!autopilot.system_type}
             />
           )}
         </ObjectSection>

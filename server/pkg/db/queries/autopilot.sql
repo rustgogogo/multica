@@ -47,6 +47,10 @@ WHERE id = $1;
 SELECT * FROM autopilot
 WHERE id = $1 AND workspace_id = $2;
 
+-- name: GetAutopilotByWorkspaceAndSystemType :one
+SELECT * FROM autopilot
+WHERE workspace_id = $1 AND system_type = $2;
+
 -- name: LockAutopilotForUpdate :one
 -- UpdateAutopilot is a patch assembled from a pre-transaction snapshot. Lock
 -- and compare that row before applying the patch so a concurrent retarget or
@@ -59,11 +63,11 @@ FOR UPDATE;
 INSERT INTO autopilot (
     workspace_id, title, description, assignee_type, assignee_id,
     status, execution_mode, issue_title_template, project_id,
-    created_by_type, created_by_id
+    created_by_type, created_by_id, system_type
 ) VALUES (
     $1, $2, sqlc.narg('description'), $3, $4,
     $5, $6, sqlc.narg('issue_title_template'), sqlc.narg('project_id'),
-    $7, $8
+    $7, $8, sqlc.narg('system_type')
 ) RETURNING *;
 
 -- name: UpdateAutopilot :one
@@ -770,6 +774,14 @@ ORDER BY s.failed DESC, a.id ASC;
 UPDATE autopilot
 SET status = 'paused', pause_reason = NULL, updated_at = now()
 WHERE id = $1 AND status = 'active'
+RETURNING *;
+
+-- name: ResumeSystemAutopilot :one
+-- Re-activates a paused system autopilot when its integration is set up
+-- again. No rows when it is already active or archived.
+UPDATE autopilot
+SET status = 'active', pause_reason = NULL, updated_at = now()
+WHERE id = $1 AND status = 'paused' AND system_type IS NOT NULL
 RETURNING *;
 
 -- =====================
