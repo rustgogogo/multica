@@ -40,6 +40,7 @@ var guestRoutes = compileGuestRoutes([]string{
 	"GET /api/issues/*/timeline",
 	"GET /api/issues/*/subscribers",
 	"GET /api/issues/*/attachments",
+	"GET /api/issues/*/links",
 	"GET /api/issues/*/children",
 	"GET /api/issues/*/labels",
 	"GET /api/issues/*/metadata",

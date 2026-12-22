@@ -8718,6 +8718,7 @@ func IssueToMap(issue db.Issue, issuePrefix string) map[string]any {
 		"created_at":           util.TimestampToString(issue.CreatedAt),
 		"updated_at":           util.TimestampToString(issue.UpdatedAt),
 		"last_activity_at":     util.TimestampToNanoPtr(issue.LastActivityAt),
+		"external_source":      util.TextToPtr(issue.ExternalSource),
 		"revision":             issue.Revision,
 		"description_revision": issue.DescriptionRevision,
 		"metadata":             util.JSONObjectOrEmpty(issue.Metadata),

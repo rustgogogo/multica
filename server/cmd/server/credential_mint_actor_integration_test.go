@@ -85,6 +85,7 @@ func TestCredentialRoutesRejectTaskToken(t *testing.T) {
 		body   any
 	}{
 		{name: "cli-token", method: http.MethodPost, path: "/api/cli-token"},
+		{name: "mobile-qr", method: http.MethodPost, path: "/api/auth/mobile-qr"},
 		{name: "create pat", method: http.MethodPost, path: "/api/tokens", body: map[string]any{"name": "mul-8154-escalation"}},
 		{name: "list pats", method: http.MethodGet, path: "/api/tokens"},
 		{name: "revoke pat", method: http.MethodDelete, path: "/api/tokens/" + patID},
@@ -105,6 +106,13 @@ func TestCredentialRoutesRejectTaskToken(t *testing.T) {
 	// Human credentials keep working through the same chain.
 	t.Run("jwt cli-token", func(t *testing.T) {
 		resp := do(t, http.MethodPost, "/api/cli-token", testToken, nil)
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("status = %d, want 200", resp.StatusCode)
+		}
+	})
+	t.Run("jwt mobile-qr", func(t *testing.T) {
+		resp := do(t, http.MethodPost, "/api/auth/mobile-qr", testToken, nil)
 		defer resp.Body.Close()
 		if resp.StatusCode != http.StatusOK {
 			t.Fatalf("status = %d, want 200", resp.StatusCode)

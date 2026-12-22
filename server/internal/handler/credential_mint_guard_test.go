@@ -50,6 +50,17 @@ func TestCredentialMintHandlers_RejectMachineCredentials(t *testing.T) {
 			if bytes.Contains(w.Body.Bytes(), []byte(`"token"`)) {
 				t.Fatalf("IssueCliToken leaked a token on rejection: %s", w.Body.String())
 			}
+
+			req = newRequest("POST", "/api/auth/mobile-qr", nil)
+			req.Header.Set("X-Actor-Source", source)
+			w = httptest.NewRecorder()
+			testHandler.CreateMobileQRSession(w, req)
+			if w.Code != http.StatusForbidden {
+				t.Fatalf("CreateMobileQRSession status = %d, want 403 (body: %s)", w.Code, w.Body.String())
+			}
+			if bytes.Contains(w.Body.Bytes(), []byte(`"code"`)) {
+				t.Fatalf("CreateMobileQRSession leaked a code on rejection: %s", w.Body.String())
+			}
 		})
 	}
 }
@@ -77,5 +88,12 @@ func TestCredentialMintHandlers_AllowHumanActors(t *testing.T) {
 	testHandler.IssueCliToken(w, req)
 	if w.Code != http.StatusOK {
 		t.Fatalf("IssueCliToken status = %d, want 200 (body: %s)", w.Code, w.Body.String())
+	}
+
+	req = newRequest("POST", "/api/auth/mobile-qr", nil)
+	w = httptest.NewRecorder()
+	testHandler.CreateMobileQRSession(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("CreateMobileQRSession status = %d, want 200 (body: %s)", w.Code, w.Body.String())
 	}
 }

@@ -97,6 +97,13 @@ type IssueCreateParams struct {
 	// Its immutable snapshot and cloned attachment rows commit in the same
 	// transaction as the new issue.
 	SourceContext *SourceContextCapture
+	// ExternalSource / ExternalID identify an item imported from another
+	// tracker (for example "tapd_story" + the TAPD id). The pair is unique per
+	// workspace, so an import that races another import of the same item fails
+	// with a unique violation instead of creating a second issue. Only honored
+	// when OriginType is unset.
+	ExternalSource pgtype.Text
+	ExternalID     pgtype.Text
 }
 
 // IssueCreateOpts groups optional knobs for IssueService.Create. Most
@@ -476,24 +483,26 @@ func (s *IssueService) createOnce(ctx context.Context, p IssueCreateParams, opts
 		})
 	} else {
 		issue, err = qtx.CreateIssue(ctx, db.CreateIssueParams{
-			ID:            dbid.NewV7(),
-			WorkspaceID:   p.WorkspaceID,
-			Title:         p.Title,
-			Description:   p.Description,
-			Status:        p.Status,
-			Priority:      p.Priority,
-			AssigneeType:  p.AssigneeType,
-			AssigneeID:    p.AssigneeID,
-			CreatorType:   p.CreatorType,
-			CreatorID:     p.CreatorID,
-			ParentIssueID: p.ParentIssueID,
-			Position:      newPosition,
-			StartDate:     p.StartDate,
-			DueDate:       p.DueDate,
-			Number:        issueNumber,
-			ProjectID:     projectID,
-			Stage:         p.Stage,
-			Properties:    properties,
+			ID:             dbid.NewV7(),
+			WorkspaceID:    p.WorkspaceID,
+			Title:          p.Title,
+			Description:    p.Description,
+			Status:         p.Status,
+			Priority:       p.Priority,
+			AssigneeType:   p.AssigneeType,
+			AssigneeID:     p.AssigneeID,
+			CreatorType:    p.CreatorType,
+			CreatorID:      p.CreatorID,
+			ParentIssueID:  p.ParentIssueID,
+			Position:       newPosition,
+			StartDate:      p.StartDate,
+			DueDate:        p.DueDate,
+			Number:         issueNumber,
+			ProjectID:      projectID,
+			Stage:          p.Stage,
+			Properties:     properties,
+			ExternalSource: p.ExternalSource,
+			ExternalID:     p.ExternalID,
 		})
 	}
 	if err != nil {
