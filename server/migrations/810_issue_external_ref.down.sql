@@ -1,0 +1,2 @@
+ALTER TABLE issue DROP COLUMN IF EXISTS external_id;
+ALTER TABLE issue DROP COLUMN IF EXISTS external_source;

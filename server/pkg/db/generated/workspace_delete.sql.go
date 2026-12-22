@@ -664,6 +664,15 @@ deleted_lark_user_bindings AS (
 ),
 deleted_lark_binding_tokens AS (
     DELETE FROM lark_binding_token WHERE workspace_id = $1
+),
+deleted_tapd_project_links AS (
+    DELETE FROM tapd_project_link WHERE workspace_id = $1
+),
+deleted_tapd_integrations AS (
+    DELETE FROM tapd_integration WHERE workspace_id = $1
+),
+deleted_issue_links AS (
+    DELETE FROM issue_link WHERE workspace_id = $1
 )
 UPDATE channel_media_pending_object
 SET state = CASE

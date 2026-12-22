@@ -348,6 +348,7 @@ type Autopilot struct {
 	AssigneeType       string             `json:"assignee_type"`
 	ProjectID          pgtype.UUID        `json:"project_id"`
 	PauseReason        pgtype.Text        `json:"pause_reason"`
+	SystemType         pgtype.Text        `json:"system_type"`
 }
 
 type AutopilotCollaborator struct {
@@ -1217,6 +1218,8 @@ type Issue struct {
 	DuplicateOfIssueID  pgtype.UUID        `json:"duplicate_of_issue_id"`
 	RequesterUserID     pgtype.UUID        `json:"requester_user_id"`
 	DescriptionRevision int64              `json:"description_revision"`
+	ExternalSource      pgtype.Text        `json:"external_source"`
+	ExternalID          pgtype.Text        `json:"external_id"`
 }
 
 type IssueBlocker struct {
@@ -1330,6 +1333,17 @@ type IssueLabel struct {
 	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
 	ResourceType string             `json:"resource_type"`
 	Description  string             `json:"description"`
+}
+
+type IssueLink struct {
+	ID            pgtype.UUID        `json:"id"`
+	WorkspaceID   pgtype.UUID        `json:"workspace_id"`
+	IssueID       pgtype.UUID        `json:"issue_id"`
+	Url           string             `json:"url"`
+	Title         string             `json:"title"`
+	CreatedByType string             `json:"created_by_type"`
+	CreatedByID   pgtype.UUID        `json:"created_by_id"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
 }
 
 type IssueNotifyCursor struct {
@@ -2165,6 +2179,29 @@ type SysCronExecution struct {
 	ErrorMsg     pgtype.Text        `json:"error_msg"`
 	CreatedAt    pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+}
+
+type TapdIntegration struct {
+	ID                   pgtype.UUID        `json:"id"`
+	WorkspaceID          pgtype.UUID        `json:"workspace_id"`
+	AccessTokenEncrypted []byte             `json:"access_token_encrypted"`
+	Status               string             `json:"status"`
+	LastVerifiedAt       pgtype.Timestamptz `json:"last_verified_at"`
+	LastError            pgtype.Text        `json:"last_error"`
+	CreatedByUserID      pgtype.UUID        `json:"created_by_user_id"`
+	CreatedAt            pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
+}
+
+type TapdProjectLink struct {
+	ID                pgtype.UUID        `json:"id"`
+	WorkspaceID       pgtype.UUID        `json:"workspace_id"`
+	TapdWorkspaceID   string             `json:"tapd_workspace_id"`
+	TapdWorkspaceName string             `json:"tapd_workspace_name"`
+	ProjectID         pgtype.UUID        `json:"project_id"`
+	LastSyncedAt      pgtype.Timestamptz `json:"last_synced_at"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
 }
 
 type TaskContextReceipt struct {

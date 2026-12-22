@@ -106,6 +106,9 @@ type IssueResponse struct {
 	// (empty object when unset) so frontend code can `issue.metadata[key]`
 	// without nil-guarding the parent field.
 	Metadata map[string]any `json:"metadata"`
+	// ExternalSource names the integration an issue was imported from
+	// (for example "tapd_story" or "tapd_bug"); null for native issues.
+	ExternalSource *string `json:"external_source"`
 	// Properties is the custom-property value bag keyed by property definition
 	// UUID (see property.go). Always emitted, mirroring Metadata.
 	Properties  map[string]any          `json:"properties"`
@@ -551,6 +554,7 @@ func issueToResponse(i db.Issue, issuePrefix string) IssueResponse {
 		LastActivityAt:      timestampToNanoPtr(i.LastActivityAt),
 		Metadata:            parseIssueMetadata(i.Metadata),
 		Properties:          parseIssueProperties(i.Properties),
+		ExternalSource:      textToPtr(i.ExternalSource),
 	}
 }
 
@@ -591,6 +595,7 @@ func issueListRowToResponse(i db.ListIssuesRow, issuePrefix string) IssueRespons
 		LastActivityAt:     timestampToNanoPtr(i.LastActivityAt),
 		Metadata:           parseIssueMetadata(i.Metadata),
 		Properties:         parseIssueProperties(i.Properties),
+		ExternalSource:     textToPtr(i.ExternalSource),
 	}
 }
 
@@ -663,6 +668,7 @@ func openIssueRowToResponse(i db.ListOpenIssuesRow, issuePrefix string) IssueRes
 		LastActivityAt:     timestampToNanoPtr(i.LastActivityAt),
 		Metadata:           parseIssueMetadata(i.Metadata),
 		Properties:         parseIssueProperties(i.Properties),
+		ExternalSource:     textToPtr(i.ExternalSource),
 	}
 }
 
@@ -1222,7 +1228,7 @@ func buildSearchQuery(phrase string, terms []string, queryNum int, hasNum bool, 
 		i.assignee_type, i.assignee_id, i.creator_type, i.creator_id, i.requester_user_id,
 		i.parent_issue_id, i.acceptance_criteria, i.context_refs, i.position,
 		i.start_date, i.due_date, i.created_at, i.updated_at, i.last_activity_at, i.number, i.project_id,
-		i.revision, i.duplicate_of_issue_id,
+		i.revision, i.duplicate_of_issue_id, i.external_source,
 		pc.match_source,
 		COALESCE(c.content, '') AS matched_comment_content
 	FROM page_candidates pc
@@ -1271,6 +1277,7 @@ func readIssueSearchResults(ctx context.Context, starter txStarter, sqlQuery str
 				&sr.issue.ProjectID,
 				&sr.issue.Revision,
 				&sr.issue.DuplicateOfIssueID,
+				&sr.issue.ExternalSource,
 				&sr.matchSource,
 				&sr.matchedCommentContent,
 			); err != nil {
@@ -1948,7 +1955,7 @@ func (h *Handler) ListIssues(w http.ResponseWriter, r *http.Request) {
 	query := fmt.Sprintf(`SELECT i.id, i.workspace_id, i.title, i.description, i.status, i.priority,
        i.assignee_type, i.assignee_id, i.creator_type, i.creator_id, i.requester_user_id,
        i.parent_issue_id, i.position, i.start_date, i.due_date, i.created_at, i.updated_at, i.last_activity_at, i.number, i.project_id, i.metadata, i.stage, i.properties,
-	   i.revision, i.duplicate_of_issue_id
+	   i.revision, i.duplicate_of_issue_id, i.external_source
 FROM issue i
 WHERE %s
 ORDER BY %s
@@ -2041,6 +2048,7 @@ func readIssueListPage(ctx context.Context, q db.DBTX, query string, args []any,
 			&row.Properties,
 			&row.Revision,
 			&row.DuplicateOfIssueID,
+			&row.ExternalSource,
 		); err != nil {
 			return page, fmt.Errorf("scan: %w", err)
 		}
@@ -2552,7 +2560,7 @@ WITH ranked AS (
 		i.id, i.workspace_id, i.title, i.description, i.status, i.priority,
 		i.assignee_type, i.assignee_id, i.creator_type, i.creator_id, i.requester_user_id,
 		i.parent_issue_id, i.position, i.start_date, i.due_date, i.created_at, i.updated_at, i.last_activity_at,
-		i.number, i.project_id, i.metadata, i.stage, i.properties, i.revision, i.duplicate_of_issue_id,
+		i.number, i.project_id, i.metadata, i.stage, i.properties, i.revision, i.duplicate_of_issue_id, i.external_source,
 		COUNT(*) OVER (PARTITION BY i.assignee_type, i.assignee_id) AS group_total,
 		ROW_NUMBER() OVER (
 			PARTITION BY i.assignee_type, i.assignee_id
@@ -2565,7 +2573,7 @@ SELECT
 	id, workspace_id, title, description, status, priority,
 	assignee_type, assignee_id, creator_type, creator_id, requester_user_id,
 	parent_issue_id, position, start_date, due_date, created_at, updated_at, last_activity_at,
-	number, project_id, metadata, stage, properties, revision, duplicate_of_issue_id, group_total
+	number, project_id, metadata, stage, properties, revision, duplicate_of_issue_id, external_source, group_total
 FROM ranked
 WHERE rn > %s AND rn <= %s + %s
 ORDER BY
@@ -2616,6 +2624,7 @@ ORDER BY
 			&row.Properties,
 			&row.Revision,
 			&row.DuplicateOfIssueID,
+			&row.ExternalSource,
 			&row.GroupTotal,
 		); err != nil {
 			slog.Warn("ListGroupedIssues scan failed", "error", err)

@@ -602,6 +602,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 		h.ModelCatalogCache = handler.NewRedisModelCatalogCache(rdb)
 		h.LocalSkillListStore = handler.NewRedisLocalSkillListStore(rdb)
 		h.LocalSkillImportStore = handler.NewRedisLocalSkillImportStore(rdb)
+		h.MobileQRStore = handler.NewRedisMobileQRStore(rdb)
 		h.LivenessStore = handler.NewRedisLivenessStore(rdb)
 		h.QoderRateLimiter = handler.NewRedisWebhookRateLimiter(rdb, handler.WebhookRateLimit{Limit: 6, Window: time.Minute})
 		h.WebhookRateLimiter = handler.NewRedisWebhookRateLimiter(rdb, handler.DefaultWebhookRateLimit())
@@ -863,6 +864,21 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 		}
 	} else {
 		logSecretboxGateDisabled("lark integration", "MULTICA_LARK_SECRET_KEY", err)
+	}
+
+	// TAPD integration. Only wired when MULTICA_TAPD_SECRET_KEY is set.
+	if tapdKey, err := secretbox.LoadKey("MULTICA_TAPD_SECRET_KEY"); err == nil {
+		box, err := newSecretBox("MULTICA_TAPD_SECRET_KEY", tapdKey)
+		if err != nil {
+			slog.Error("tapd: secretbox.New failed; tapd integration disabled", "error", err)
+		} else {
+			h.TapdSecretBox = box
+			h.AutopilotService.RegisterSystemRunner(service.TapdSyncSystemType,
+				service.NewTapdSyncService(queries, h.IssueService, box))
+			slog.Info("tapd integration enabled")
+		}
+	} else {
+		logSecretboxGateDisabled("tapd integration", "MULTICA_TAPD_SECRET_KEY", err)
 	}
 
 	// Slack integration. Multi-tenant B2 model (MUL-3666): Multica hosts ONE
@@ -1760,6 +1776,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 	siteStarSpinRL := middleware.RateLimit(rdb, envPositiveInt("RATE_LIMIT_SITE_STAR_SPIN", 40), time.Minute, trustedProxies)
 	r.With(authRL).Post("/auth/send-code", h.SendCode)
 	r.With(authVerifyRL).Post("/auth/verify-code", h.VerifyCode)
+	r.With(authVerifyRL).Post("/auth/mobile-qr/exchange", h.ExchangeMobileQR)
 	r.With(authRL).Post("/auth/google", h.GoogleLogin)
 	r.Post("/auth/logout", h.Logout)
 
@@ -1996,6 +2013,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 		// without this guard a prompt-injected agent could trade its scoped,
 		// short-lived credential for a 30-day session JWT.
 		r.With(handler.RequireHumanActor).Post("/api/cli-token", h.IssueCliToken)
+		r.With(handler.RequireHumanActor).Post("/api/auth/mobile-qr", h.CreateMobileQRSession)
 		// Sliding session renewal for clients that hold the session as a
 		// string (Desktop, mobile). Browsers get theirs re-issued inline by
 		// middleware.Auth and never call this (MUL-7436).
@@ -2171,6 +2189,24 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					r.Delete("/qoder", h.DisconnectQoderConnection)
 					r.Post("/vcs/connections/{connectionId}/rotate-webhook", h.RotateVCSConnectionWebhook)
 					r.Delete("/vcs/connections/{connectionId}", h.DeleteVCSConnection)
+				})
+
+				// TAPD integration: credentials, TAPD-workspace → project links,
+				// and "sync now". Admin-only and human-only — it stores a
+				// workspace-wide API token and imports issues in bulk.
+				r.Group(func(r chi.Router) {
+					r.Use(middleware.RequireWorkspaceRoleFromURL(queries, "id", "owner", "admin"))
+					r.Use(handler.RequireHumanActor)
+					r.Get("/tapd-integration", h.GetTapdIntegration)
+					r.Put("/tapd-integration", h.PutTapdIntegration)
+					r.Delete("/tapd-integration", h.DeleteTapdIntegration)
+					r.Post("/tapd-integration/verify", h.PostTapdIntegrationVerify)
+					r.Get("/tapd-workspaces", h.ListTapdWorkspaces)
+					r.Get("/tapd-workspaces/options", h.ListTapdWorkspaceOptions)
+					r.Post("/tapd-workspaces/bind", h.PostTapdBindWorkspace)
+					r.Delete("/tapd-workspaces/{tapdWorkspaceId}", h.DeleteTapdWorkspaceLink)
+					r.Post("/tapd-sync", h.PostTapdSync)
+					r.Post("/tapd-import", h.PostTapdImport)
 				})
 
 				// Chat-platform bots (Lark through Telegram) are installed, bound and
@@ -2443,6 +2479,12 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 				// The caller's subscribed issue ids; backs the "subscribed"
 				// relation filter on client-filtered surfaces.
 				r.Get("/subscribed", h.ListSubscribedIssueIDs)
+				// Open agent issues where the agent spoke last; backs the
+				// "awaiting reply" sub-status.
+				r.Get("/awaiting-reply", h.ListIssuesAwaitingReply)
+				// The issue imported from an external item (TAPD); backs
+				// the browser extension's "open in Multica" button.
+				r.Get("/external-ref", h.GetIssueByExternalRef)
 				r.Get("/", h.ListIssues)
 				// POST twin of GET /api/issues for oversized filter sets
 				// (agents-working ids facet) — see QueryIssues.
@@ -2497,6 +2539,9 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					r.Post("/reactions", h.AddIssueReaction)
 					r.Delete("/reactions", h.RemoveIssueReaction)
 					r.Get("/attachments", h.ListAttachments)
+					r.Get("/links", h.ListIssueLinks)
+					r.Post("/links", h.CreateIssueLinks)
+					r.Delete("/links/{linkId}", h.DeleteIssueLink)
 					r.Get("/children", h.ListChildIssues)
 					r.Get("/duplicates", h.ListIssueDuplicates)
 					r.Get("/labels", h.ListLabelsForIssue)
@@ -2645,6 +2690,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					r.Get("/", h.GetProject)
 					r.Get("/progress", h.GetProjectProgress)
 					r.Get("/activity", h.ListProjectActivity)
+					r.Get("/status-trend", h.GetProjectStatusTrend)
 					r.Put("/", h.UpdateProject)
 					r.Delete("/", h.DeleteProject)
 					r.With(handler.RequireHumanActor).Post("/join", h.JoinPrivateProject)
@@ -2700,6 +2746,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 					r.Post("/trigger", h.TriggerAutopilot)
 					r.Get("/runs", h.ListAutopilotRuns)
 					r.Get("/runs/{runId}", h.GetAutopilotRun)
+					r.Post("/runs/{runId}/stop", h.StopAutopilotRun)
 					r.Get("/deliveries", h.ListAutopilotDeliveries)
 					r.Get("/deliveries/{deliveryId}", h.GetAutopilotDelivery)
 					r.Post("/deliveries/{deliveryId}/replay", h.ReplayAutopilotDelivery)

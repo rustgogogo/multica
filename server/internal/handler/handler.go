@@ -12,6 +12,7 @@ import (
 	"net/netip"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -259,6 +260,9 @@ type Handler struct {
 	ModelListStore        ModelListStore
 	LocalSkillListStore   LocalSkillListStore
 	LocalSkillImportStore LocalSkillImportStore
+	MobileQRStore         MobileQRStore
+	mobileQRStoreOnce     sync.Once
+	defaultMobileQRStore  MobileQRStore
 	FeatureFlags          *featureflag.Service
 	// Collab is the live co-editing service for docs. Nil turns live editing
 	// off: docs save through the REST autosave path.
@@ -468,6 +472,10 @@ type Handler struct {
 	// error rather than silently storing plaintext. Wired in
 	// cmd/server/router.go after New.
 	VCSSecretBox *secretbox.Box
+	// TapdSecretBox encrypts/decrypts TAPD API tokens at rest. Nil when
+	// MULTICA_TAPD_SECRET_KEY is unset; tapd integration endpoints return 503 in
+	// that case. Wired in cmd/server/router.go after New.
+	TapdSecretBox *secretbox.Box
 	// AgentSecrets seals agent custom_env / custom_args / mcp_config and
 	// workspace MCP server configs at rest. Nil when no key is configured,
 	// which keeps plaintext storage (see internal/agentsecret). Wired in

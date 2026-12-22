@@ -108,6 +108,9 @@ var Targets = []Target{
 	{KeyEnv: "MULTICA_APPS_SECRET_KEY", Table: "remote_app_connection", KeyColumns: []string{"id"}, Column: "access_token", Encoding: Raw},
 	{KeyEnv: "MULTICA_APPS_SECRET_KEY", Table: "remote_app_connection", KeyColumns: []string{"id"}, Column: "refresh_token", Encoding: Raw},
 
+	// TAPD
+	{KeyEnv: "MULTICA_TAPD_SECRET_KEY", Table: "tapd_integration", KeyColumns: []string{"id"}, Column: "access_token_encrypted", Encoding: Raw},
+
 	// VCS and cloud agents
 	{KeyEnv: "MULTICA_VCS_SECRET_KEY", Table: "vcs_connection", KeyColumns: []string{"id"}, Column: "access_token_encrypted", Encoding: Base64},
 	{KeyEnv: "MULTICA_VCS_SECRET_KEY", Table: "vcs_connection", KeyColumns: []string{"id"}, Column: "webhook_secret_encrypted", Encoding: Base64},
@@ -125,6 +128,7 @@ var Integrations = map[string]string{
 	"telegram": "MULTICA_TELEGRAM_SECRET_KEY",
 	"apps":     "MULTICA_APPS_SECRET_KEY",
 	"vcs":      "MULTICA_VCS_SECRET_KEY",
+	"tapd":     "MULTICA_TAPD_SECRET_KEY",
 }
 
 // Select returns the targets of the named integrations ("all" selects every

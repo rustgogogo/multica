@@ -8,7 +8,7 @@
 SELECT i.id, i.workspace_id, i.title, i.description, i.status, i.priority,
        i.assignee_type, i.assignee_id, i.creator_type, i.creator_id, i.requester_user_id,
        i.parent_issue_id, i.position, i.start_date, i.due_date, i.created_at, i.updated_at, i.last_activity_at, i.number, i.project_id, i.metadata, i.stage, i.properties,
-       i.revision, i.duplicate_of_issue_id
+       i.revision, i.duplicate_of_issue_id, i.external_source
 FROM issue i
 WHERE i.workspace_id = $1
   AND (sqlc.narg('status')::text IS NULL OR i.status = sqlc.narg('status'))
@@ -175,15 +175,21 @@ INSERT INTO issue (
     workspace_id, title, description, status, priority,
     assignee_type, assignee_id, creator_type, creator_id,
     parent_issue_id, position, start_date, due_date, number, project_id,
-    stage, properties, last_activity_at, id
+    stage, properties, last_activity_at, id,
+    external_source, external_id
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
-    sqlc.narg('stage'), COALESCE(sqlc.narg('properties')::jsonb, '{}'::jsonb), now(), COALESCE(sqlc.narg('id')::uuid, gen_random_uuid())
+    sqlc.narg('stage'), COALESCE(sqlc.narg('properties')::jsonb, '{}'::jsonb), now(), COALESCE(sqlc.narg('id')::uuid, gen_random_uuid()),
+    sqlc.narg('external_source'), sqlc.narg('external_id')
 ) RETURNING *;
 
 -- name: GetIssueByNumber :one
 SELECT * FROM issue
 WHERE workspace_id = $1 AND number = $2;
+
+-- name: GetIssueByExternalRef :one
+SELECT * FROM issue
+WHERE workspace_id = $1 AND external_source = $2 AND external_id = $3;
 
 -- name: UpdateIssue :one
 WITH wakeup_source AS MATERIALIZED (SELECT set_config('multica.source_task_id', COALESCE(sqlc.narg('source_task_id')::uuid::text, ''), true)), candidate AS MATERIALIZED (
@@ -494,6 +500,9 @@ cleared_task_supplement_capabilities AS (
 cleared_vcs_pr_links AS (
     DELETE FROM issue_vcs_pull_request WHERE issue_id IN (SELECT target.id FROM target)
 ),
+cleared_issue_links AS (
+    DELETE FROM issue_link WHERE issue_id IN (SELECT target.id FROM target)
+),
 cleared_pr_automation AS (
     DELETE FROM issue_pr_automation WHERE issue_id IN (SELECT target.id FROM target)
 ),
@@ -534,7 +543,7 @@ DELETE FROM issue WHERE issue.id IN (SELECT target.id FROM target);
 SELECT i.id, i.workspace_id, i.title, i.description, i.status, i.priority,
        i.assignee_type, i.assignee_id, i.creator_type, i.creator_id, i.requester_user_id,
        i.parent_issue_id, i.position, i.start_date, i.due_date, i.created_at, i.updated_at, i.last_activity_at, i.number, i.project_id, i.metadata, i.stage, i.properties,
-       i.revision, i.duplicate_of_issue_id
+       i.revision, i.duplicate_of_issue_id, i.external_source
 FROM issue i
 WHERE i.workspace_id = $1
  AND (NOT sqlc.arg(blocked_only)::boolean OR issue_has_open_blockers(i.workspace_id,i.id))
@@ -773,3 +782,22 @@ SET assignee_type = 'agent',
 WHERE id = @id::uuid
   AND workspace_id = @workspace_id::uuid
 RETURNING *;
+
+-- name: ListIssueIDsAwaitingMemberReply :many
+-- Open agent- or squad-assigned issues whose latest member or agent comment came from
+-- an agent: the agent spoke last, so the next move is the member's. System
+-- comments don't count either way.
+SELECT i.id
+FROM issue i
+WHERE i.workspace_id = sqlc.arg(workspace_id)
+  AND i.assignee_type IN ('agent', 'squad')
+  AND i.status NOT IN ('done', 'cancelled')
+  AND (sqlc.narg('hidden_project_ids')::uuid[] IS NULL OR NOT (COALESCE(i.project_id, '00000000-0000-0000-0000-000000000000'::uuid) = ANY(sqlc.narg('hidden_project_ids')::uuid[])))
+  AND (
+      SELECT c.author_type
+      FROM comment c
+      WHERE c.issue_id = i.id
+        AND c.author_type IN ('member', 'agent')
+      ORDER BY c.created_at DESC, c.id DESC
+      LIMIT 1
+  ) = 'agent';
