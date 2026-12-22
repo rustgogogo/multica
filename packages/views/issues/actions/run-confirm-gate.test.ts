@@ -66,30 +66,14 @@ describe("resolveStatusCategory", () => {
 });
 
 describe("runConfirmIntent — assign", () => {
-  it("confirms when the issue is not parked", () => {
-    expect(
-      runConfirmIntent(issue({ status: "todo" }), { assignee_type: "agent", assignee_id: "a-2" }, CATALOG),
-    ).toEqual({ issueIds: ["issue-1"], mode: "assign", assigneeType: "agent", assigneeId: "a-2" });
-  });
-
   it.each([
-    ["built-in backlog", "backlog", undefined],
-  ])("applies directly for a parked issue (%s) — assigning there never starts a run", (_label, status, carried) => {
+    ["live issue", "todo", CATALOG],
+    ["parked issue", "backlog", CATALOG],
+    ["unresolvable category", "later", COLD],
+  ] as const)("applies agent assignment directly (%s)", (_label, status, catalog) => {
     expect(
-      runConfirmIntent(
-        issue({ status, status_category: carried }),
-        { assignee_type: "agent", assignee_id: "a-2" },
-        CATALOG,
-      ),
+      runConfirmIntent(issue({ status }), { assignee_type: "agent", assignee_id: "a-2" }, catalog),
     ).toBeNull();
-  });
-
-  it("confirms when the issue's own category is unresolvable", () => {
-    // Fails toward the dialog: a dismissed dialog costs a click, a silent
-    // start costs an agent run.
-    expect(
-      runConfirmIntent(issue({ status: "later" }), { assignee_type: "agent", assignee_id: "a-2" }, COLD),
-    ).not.toBeNull();
   });
 
   it("applies directly for a member assignee", () => {

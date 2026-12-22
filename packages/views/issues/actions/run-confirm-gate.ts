@@ -9,20 +9,13 @@ export type GateIssue = Pick<
 >;
 
 /** Payload for the `issue-run-confirm` modal, or null when nothing to confirm. */
-export type RunConfirmIntent =
-  | {
-      issueIds: [string];
-      mode: "assign";
-      assigneeType: "agent" | "squad";
-      assigneeId: string;
-    }
-  | {
-      issueIds: [string];
-      mode: "promote";
-      status: string;
-      assigneeType: "agent" | "squad";
-      assigneeId: string;
-    };
+export type RunConfirmIntent = {
+  issueIds: [string];
+  mode: "promote";
+  status: string;
+  assigneeType: "agent" | "squad";
+  assigneeId: string;
+};
 
 /**
  * The category a status KEY belongs to — or `null` when nothing can answer.
@@ -54,14 +47,11 @@ const NEVER_STARTS: IssueStatusCategory[] = ["done", "closed"];
 /**
  * Which confirmation, if any, an issue write needs before it is applied.
  *
- * Both writes that can hand work to an agent confirm; everything else applies
- * directly. Pure so every entry point — issue detail, context menu, table row —
- * routes on one answer instead of re-deriving it (MUL-6463).
+ * Assigning an agent or squad applies directly; the assignee change itself
+ * tells the user who now owns the work. Only promotion confirms. Pure so
+ * every entry point — issue detail, context menu, table row — routes on one
+ * answer instead of re-deriving it (MUL-6463).
  *
- * - **assign**: giving the issue an agent/squad owner. Skipped only when the
- *   issue is on the fixed backlog key, because assigning into that status
- *   never starts a run (`server/internal/service/issue_trigger.go`) and the
- *   dialog would promise something that cannot happen.
  * - **promote**: moving an already-owned issue out of the fixed backlog status.
  *   That status change alone starts the run (`RunSourceStatus`), so it earns
  *   the same dialog when the target is not terminal, including custom statuses.
@@ -76,19 +66,6 @@ export function runConfirmIntent(
 ): RunConfirmIntent | null {
   const issueCategory = resolveStatusCategory(issue.status, issue.status_category, catalog);
   const parked = issue.status === "backlog";
-
-  if (
-    (updates.assignee_type === "agent" || updates.assignee_type === "squad") &&
-    updates.assignee_id &&
-    !parked
-  ) {
-    return {
-      issueIds: [issue.id],
-      mode: "assign",
-      assigneeType: updates.assignee_type,
-      assigneeId: updates.assignee_id,
-    };
-  }
 
   const owner = issue.assignee_type;
   if (

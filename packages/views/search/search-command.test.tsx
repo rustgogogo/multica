@@ -1213,11 +1213,11 @@ describe("SearchCommand", () => {
       await user.type(input(), "lambda");
 
       await user.click(await rowText("Assign MUL-42 to Lambda"));
-      // Handing a live issue to an agent goes through the run-confirm gate.
-      expect(mockOpenModal).toHaveBeenCalledWith(
-        "issue-run-confirm",
-        expect.objectContaining({ issueIds: ["issue-1"], assigneeType: "agent", assigneeId: "agent-lambda" }),
+      // Agent assignment applies directly, without a confirmation.
+      await waitFor(() =>
+        expect(api("updateIssue")).toHaveBeenCalledWith("issue-1", { assignee_type: "agent", assignee_id: "agent-lambda" }),
       );
+      expect(mockOpenModal).not.toHaveBeenCalled();
     });
 
     it("offers Delete issue on an issue the viewer created", async () => {
@@ -1318,20 +1318,21 @@ describe("SearchCommand", () => {
       expect(api("updateIssue")).not.toHaveBeenCalled();
     });
 
-    it("previews the run fan-out before assigning the selection to an agent", async () => {
+    it("assigns the selection to an agent without a confirmation", async () => {
+      api("batchUpdateIssues").mockResolvedValue({ updated: 3 });
       const user = userEvent.setup();
       seed(agentListOptions("ws-test"), [makeAgent("agent-lambda", "Lambda")]);
       renderSearch();
       await user.click(await rowText("Assign to..."));
       await user.click(await screen.findByText((_, el) => el?.textContent === "Lambda" && el?.tagName === "SPAN"));
 
-      expect(mockOpenModal).toHaveBeenCalledWith("issue-run-confirm", {
-        issueIds: ["issue-a", "issue-b", "issue-c"],
-        mode: "assign",
-        assigneeType: "agent",
-        assigneeId: "agent-lambda",
-      });
-      expect(api("batchUpdateIssues")).not.toHaveBeenCalled();
+      await waitFor(() =>
+        expect(api("batchUpdateIssues")).toHaveBeenCalledWith(["issue-a", "issue-b", "issue-c"], {
+          assignee_type: "agent",
+          assignee_id: "agent-lambda",
+        }),
+      );
+      expect(mockOpenModal).not.toHaveBeenCalled();
     });
 
     it("offers a guest no batch commands (MUL-9883)", async () => {

@@ -175,14 +175,14 @@ describe("BatchActionToolbar status routing (MUL-4155)", () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it("still routes agent assignment through the run-confirm modal", () => {
+  it("applies agent assignment directly without a confirmation", () => {
     render(<BatchActionToolbar issues={[makeIssue({ status: "todo" })]} />);
     fireEvent.click(screen.getByTestId("assign-agent"));
-    expect(openModal).toHaveBeenCalledWith(
-      "issue-run-confirm",
-      expect.objectContaining({ issueIds: ["a"], mode: "assign", assigneeType: "agent", assigneeId: "agent-1" }),
-    );
-    expect(batchUpdate).not.toHaveBeenCalled();
+    expect(openModal).not.toHaveBeenCalled();
+    expect(batchUpdate).toHaveBeenCalledWith({
+      ids: ["a"],
+      updates: { assignee_type: "agent", assignee_id: "agent-1" },
+    });
   });
 
   it("applies member assignment directly (never starts a run)", () => {
@@ -243,12 +243,9 @@ describe("BatchActionToolbar selection after apply (MUL-8179)", () => {
     expect(selection.clear).not.toHaveBeenCalled();
   });
 
-  it("hands the run-confirm modal a clear callback instead of clearing up front", () => {
+  it("clears the selection after an agent assignment applies when opted in", async () => {
     render(<BatchActionToolbar issues={[makeIssue({ status: "todo" })]} clearSelectionOnApply />);
     fireEvent.click(screen.getByTestId("assign-agent"));
-    expect(selection.clear).not.toHaveBeenCalled();
-    const data = openModal.mock.calls[0]![1] as { onApplied?: () => void };
-    data.onApplied?.();
-    expect(selection.clear).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(selection.clear).toHaveBeenCalledTimes(1));
   });
 });

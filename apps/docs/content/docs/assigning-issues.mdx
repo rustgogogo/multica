@@ -26,7 +26,7 @@ Pick an agent or a squad.
 </Step>
 <Step>
 
-Review the agent about to start in the confirmation dialog, then choose **Confirm assignment**.
+The assignment applies right away, with no confirmation, and the agent starts working unless the issue is in `backlog`.
 
 </Step>
 </Steps>
@@ -58,11 +58,11 @@ For a project that repeatedly passes work between people or agents, use a [workf
 
 ## Assign without starting
 
-**Don't start yet** in the confirmation dialog saves the assignee without creating a run this time. Use it to settle ownership first and start once the background or dependencies are ready.
+Assigning an agent applies right away. To settle ownership first and start once the background or dependencies are ready, put the issue in `backlog` before assigning it.
 
 `backlog` doesn't start a run on assignment either. Execution only follows after you move the issue out of `backlog`, or ask the assignee for something in a follow-up comment.
 
-When the issue already has an agent or squad owner, moving it out of `backlog` opens the same dialog, because that status change is what starts the run. It offers the same **Don't start yet**, which changes the status without waking the agent. The dialog appears for every target other than `backlog` itself and any status in the `done` or `closed` category.
+When the issue already has an agent or squad owner, moving it out of `backlog` opens a confirmation dialog, because that status change is what starts the run. It offers **Don't start yet**, which changes the status without waking the agent. The dialog appears for every target other than `backlog` itself and any status in the `done` or `closed` category.
 
 Only the fixed `backlog` status works this way. A [custom status](/issues#custom-statuses) in the `unstarted` category does **not** park work: assigning an agent to an issue there starts a run right away. Issues already in `done` or `cancelled` still start a run immediately when assigned or reassigned to an agent.
 

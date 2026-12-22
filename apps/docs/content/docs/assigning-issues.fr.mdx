@@ -26,7 +26,7 @@ Choisissez un agent ou un squad.
 </Step>
 <Step>
 
-Vérifiez l'agent sur le point de démarrer dans la boîte de dialogue de confirmation, puis choisissez **Confirmer l'assignation**.
+L'assignation s'applique immédiatement, sans confirmation, et l'agent commence à travailler sauf si la tâche est en `backlog`.
 
 </Step>
 </Steps>
@@ -58,11 +58,11 @@ Si le projet passe régulièrement le travail entre plusieurs personnes ou agent
 
 ## Assigner sans démarrer
 
-**Ne pas démarrer maintenant** dans la boîte de dialogue de confirmation enregistre l'assigné sans créer d'exécution cette fois-ci. Utilisez-le pour régler d'abord la question du responsable, puis démarrer une fois le contexte ou les dépendances prêts.
+L'assignation d'un agent s'applique immédiatement. Pour régler d'abord la question du responsable et démarrer une fois le contexte ou les dépendances prêts, placez la tâche en `backlog` avant de l'assigner.
 
 `backlog` ne lance pas non plus d'exécution lors de l'assignation. L'exécution ne suit qu'une fois la tâche sortie de `backlog`, ou après une demande adressée à l'assigné dans un commentaire ultérieur.
 
-Lorsque la tâche a déjà un agent ou un squad comme responsable, la sortir de `backlog` ouvre la même boîte de dialogue, car c'est ce changement de statut qui lance l'exécution. Elle propose le même bouton **Ne pas démarrer maintenant**, qui change le statut sans réveiller l'agent. La boîte de dialogue apparaît pour toute cible autre que `backlog` lui-même et que les statuts des catégories `done` ou `closed`.
+Lorsque la tâche a déjà un agent ou un squad comme responsable, la sortir de `backlog` ouvre une boîte de dialogue de confirmation, car c'est ce changement de statut qui lance l'exécution. Elle propose le bouton **Ne pas démarrer maintenant**, qui change le statut sans réveiller l'agent. La boîte de dialogue apparaît pour toute cible autre que `backlog` lui-même et que les statuts des catégories `done` ou `closed`.
 
 Seul le statut fixe `backlog` fonctionne ainsi. Un [statut personnalisé](/issues#statuts-personnalisés) de la catégorie `unstarted` ne met **pas** le travail en attente : assigner un agent à une tâche dans ce statut lance immédiatement une exécution. Les tâches déjà en `done` ou `cancelled` lancent quand même une exécution immédiatement lorsqu'elles sont assignées ou réassignées à un agent.
 

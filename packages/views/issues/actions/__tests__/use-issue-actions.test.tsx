@@ -184,7 +184,7 @@ describe("useIssueActions", () => {
     );
   });
 
-  it("assigning an agent routes through the run-confirm modal instead of mutating directly", () => {
+  it("assigning an agent applies directly without a confirmation", () => {
     const { result } = renderHook(() => useIssueActions(mockIssue), { wrapper });
 
     act(() => {
@@ -194,13 +194,11 @@ describe("useIssueActions", () => {
       });
     });
 
-    expect(mockOpenModal).toHaveBeenCalledWith("issue-run-confirm", {
-      issueIds: ["issue-1"],
-      mode: "assign",
-      assigneeType: "agent",
-      assigneeId: "agent-1",
-    });
-    expect(mockUpdateMutateAsync).not.toHaveBeenCalled();
+    expect(mockUpdateMutateAsync).toHaveBeenCalledWith(
+      { id: "issue-1", assignee_type: "agent", assignee_id: "agent-1" },
+      expect.any(Object),
+    );
+    expect(mockOpenModal).not.toHaveBeenCalled();
   });
 
   it("assigning an agent to a backlog issue applies directly — backlog never starts a run", () => {

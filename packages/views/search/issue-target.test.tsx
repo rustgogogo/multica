@@ -108,15 +108,15 @@ describe("useIssueTargetWriter", () => {
     expect(mockUpdateIssue).toHaveBeenCalledWith("issue-1", { priority: "high" });
   });
 
-  it("still asks before handing a live issue to an agent", () => {
+  it("hands a live issue to an agent without a confirmation", async () => {
+    mockUpdateIssue.mockResolvedValue({});
     const { result } = renderWriter({ kind: "single", issue });
 
     result.current.assign("agent", "agent-1");
 
-    expect(mockOpenModal).toHaveBeenCalledWith(
-      "issue-run-confirm",
-      expect.objectContaining({ issueIds: ["issue-1"], assigneeType: "agent", assigneeId: "agent-1" }),
+    await waitFor(() =>
+      expect(mockUpdateIssue).toHaveBeenCalledWith("issue-1", { assignee_type: "agent", assignee_id: "agent-1" }),
     );
-    expect(mockUpdateIssue).not.toHaveBeenCalled();
+    expect(mockOpenModal).not.toHaveBeenCalled();
   });
 });

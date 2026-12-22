@@ -197,24 +197,11 @@ export function useIssueTargetWriter(target: IssueTarget) {
         assignee_type: assigneeType,
         assignee_id: assigneeId,
       };
-      if (target.kind === "batch" && (assigneeType === "agent" || assigneeType === "squad") && assigneeId) {
-        // Same rule as the batch toolbar: assigning agent work across a
-        // selection previews the run fan-out, unless everything is parked in
-        // Backlog and nothing would start.
-        const allBacklog = issues.every((issue) => issue.status === "backlog");
-        if (!allBacklog) {
-          openModal("issue-run-confirm", {
-            issueIds: issues.map((issue) => issue.id),
-            mode: "assign",
-            assigneeType,
-            assigneeId,
-          });
-          return;
-        }
-      }
+      // Agent assignment applies directly, single or batch — no run-confirm
+      // modal, matching the batch toolbar.
       apply(updates);
     },
-    [apply, issues, openModal, target.kind],
+    [apply],
   );
 
   /** Label add / remove across a selection, as one batch write. */
