@@ -85,6 +85,11 @@
     "section_properties": "プロパティ",
     "section_progress": "進捗",
     "section_description": "説明",
+    "status_trend": {
+      "title": "過去 7 日間のステータス",
+      "empty": "この期間、このプロジェクトにタスクはありません。",
+      "total": "合計"
+    },
     "prop_start_date": "開始日",
     "prop_due_date": "期限",
     "no_start_date": "開始日なし",

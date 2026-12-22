@@ -374,6 +374,82 @@ func (q *Queries) ListProjectActivity(ctx context.Context, arg ListProjectActivi
 	return items, nil
 }
 
+const listProjectDailyStatusCounts = `-- name: ListProjectDailyStatusCounts :many
+WITH days AS (
+    SELECT (today.d - n)::date AS day,
+           ((today.d - n + 1)::timestamp AT TIME ZONE $3::text) AS day_end
+    FROM (SELECT (now() AT TIME ZONE $3::text)::date AS d) AS today,
+         generate_series(0, $4::int - 1) AS n
+)
+SELECT t.day::date AS day,
+       t.status::text AS status,
+       count(*)::bigint AS issue_count
+FROM (
+    SELECT days.day,
+           COALESCE(
+               (SELECT a.details->>'to' FROM activity_log a
+                 WHERE a.issue_id = i.id AND a.action = 'status_changed' AND a.created_at < days.day_end
+                 ORDER BY a.created_at DESC LIMIT 1),
+               (SELECT a.details->>'from' FROM activity_log a
+                 WHERE a.issue_id = i.id AND a.action = 'status_changed' AND a.created_at >= days.day_end
+                 ORDER BY a.created_at ASC LIMIT 1),
+               i.status
+           ) AS status
+    FROM days
+    JOIN issue i
+      ON i.workspace_id = $1
+     AND i.project_id = $2
+     AND i.created_at < days.day_end
+) t
+GROUP BY t.day, t.status
+ORDER BY t.day, t.status
+`
+
+type ListProjectDailyStatusCountsParams struct {
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	ProjectID   pgtype.UUID `json:"project_id"`
+	Tz          string      `json:"tz"`
+	DayCount    int32       `json:"day_count"`
+}
+
+type ListProjectDailyStatusCountsRow struct {
+	Day        pgtype.Date `json:"day"`
+	Status     string      `json:"status"`
+	IssueCount int64       `json:"issue_count"`
+}
+
+// For each of the last day_count local days (in tz), how many of the
+// project's issues sat in each status at the end of that day. The status at a
+// moment is the latest status_changed activity before it; without one, the
+// "from" of the first change after it; without any change, the current status.
+// The integer series keeps the planner's row estimate exact; a timestamp
+// series is estimated at 1000 rows, which tips the plan into JIT compilation
+// that costs far more than the query itself.
+func (q *Queries) ListProjectDailyStatusCounts(ctx context.Context, arg ListProjectDailyStatusCountsParams) ([]ListProjectDailyStatusCountsRow, error) {
+	rows, err := q.db.Query(ctx, listProjectDailyStatusCounts,
+		arg.WorkspaceID,
+		arg.ProjectID,
+		arg.Tz,
+		arg.DayCount,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListProjectDailyStatusCountsRow{}
+	for rows.Next() {
+		var i ListProjectDailyStatusCountsRow
+		if err := rows.Scan(&i.Day, &i.Status, &i.IssueCount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listProjectProgressIssues = `-- name: ListProjectProgressIssues :many
 SELECT id, status, assignee_type, assignee_id, created_at,
        ARRAY(

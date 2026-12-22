@@ -85,6 +85,11 @@
     "section_properties": "属性",
     "section_progress": "进度",
     "section_description": "描述",
+    "status_trend": {
+      "title": "最近 7 天任务状态",
+      "empty": "这几天项目里还没有任务。",
+      "total": "合计"
+    },
     "prop_start_date": "开始日期",
     "prop_due_date": "截止日期",
     "no_start_date": "无开始日期",

@@ -85,6 +85,11 @@
     "section_properties": "Properties",
     "section_progress": "Progress",
     "section_description": "Description",
+    "status_trend": {
+      "title": "Last 7 days by status",
+      "empty": "No issues in this project during these days.",
+      "total": "Total"
+    },
     "prop_start_date": "Start date",
     "prop_due_date": "Due date",
     "no_start_date": "No start date",

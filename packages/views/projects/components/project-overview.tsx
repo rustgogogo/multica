@@ -21,6 +21,7 @@ import { TitleEditor, ContentEditor, ReadonlyContent } from "../../editor";
 import { useT } from "../../i18n";
 import { ProjectIcon } from "./project-icon";
 import { ProjectResourcesSection } from "./project-resources-section";
+import { ProjectStatusTrend } from "./project-status-trend";
 
 const TAB_TRIGGER_CLASS = "h-full rounded-none px-2.5";
 
@@ -229,6 +230,10 @@ export function ProjectOverviewBody({
             // what the user last typed.
             flushPendingOnUnmount
           />
+        </ObjectSection>
+
+        <ObjectSection collapsible title={t(($) => $.detail.status_trend.title)}>
+          <ProjectStatusTrend projectId={project.id} />
         </ObjectSection>
 
         <ProjectResourcesSection projectId={project.id} />

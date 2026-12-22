@@ -32,6 +32,7 @@ import { IssueActionsContextMenu } from "../actions";
 import { runConfirmIntent } from "../actions/run-confirm-gate";
 import { LabelChip } from "../../labels/label-chip";
 import { IssueAgentActivityIndicator } from "./issue-agent-activity-indicator";
+import { IssueSubStatusBadge } from "./issue-sub-status";
 import { CustomStatusChip, useIsCustomStatus } from "./custom-status-chip";
 import { IssueBlockedMarker } from "./issue-blockers";
 import { IssueDuplicateOfMarker } from "./issue-duplicates";
@@ -44,6 +45,7 @@ import {
   useIssuePeekLinkProps,
 } from "../surface/peek-context";
 import { useIsIssueCursor } from "../surface/issue-cursor";
+import { IssueSourceIcon } from "./issue-source-icon";
 function formatDate(date: string, locale: string): string {
   return formatDateOnly(date, { month: "short", day: "numeric" }, locale);
 }
@@ -216,14 +218,18 @@ export const BoardCardContent = memo(function BoardCardContent({
           <p className="text-caption tabular-nums text-muted-foreground truncate">{issue.identifier}</p>
           <IssueBlockedMarker issue={issue} />
             <IssueDuplicateOfMarker issue={issue} insideLink />
+          <IssueSubStatusBadge issue={issue} />
         </div>
         <IssueAgentActivityIndicator issueId={issue.id} />
       </div>
 
-      {/* Row 2: Title */}
-      <p className="mt-1 text-body font-medium leading-snug cjk:leading-normal line-clamp-2">
-        {issue.title}
-      </p>
+      {/* Row 2: imported story/bug marker + title */}
+      <div className="mt-1 flex items-start gap-1.5">
+        <IssueSourceIcon source={issue.external_source} className="mt-[0.2em]" />
+        <p className="min-w-0 text-body font-medium leading-snug cjk:leading-normal line-clamp-2">
+          {issue.title}
+        </p>
+      </div>
 
       {showDescription && (() => {
         const preview = descriptionPreview(issue.description!);

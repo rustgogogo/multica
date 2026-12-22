@@ -83,6 +83,11 @@
     "section_properties": "Свойства",
     "section_progress": "Прогресс",
     "section_description": "Описание",
+    "status_trend": {
+      "title": "Последние 7 дней по статусам",
+      "empty": "В эти дни в проекте не было задач.",
+      "total": "Всего"
+    },
     "prop_start_date": "Дата начала",
     "prop_due_date": "Срок выполнения",
     "no_start_date": "Дата начала не задана",

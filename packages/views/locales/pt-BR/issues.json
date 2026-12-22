@@ -4,7 +4,15 @@
   },
   "desktop": {
     "link_other_instance": "O aplicativo para desktop está conectado a uma instância diferente do Multica.",
-    "link_workspace_unavailable": "Este espaço de trabalho não está disponível no aplicativo para desktop."
+    "link_workspace_unavailable": "Este espaço de trabalho não está disponível no aplicativo para desktop.",
+    "tapd_lookup_failed": "Não foi possível localizar este item do TAPD. Tente novamente.",
+    "tapd_import_title": "Sincronizar este item do TAPD?",
+    "tapd_import_description": "Este item do TAPD ainda não foi importado para o Multica. Sincronizar agora e abrir?",
+    "tapd_import_cancel": "Cancelar",
+    "tapd_import_confirm": "Sincronizar e abrir",
+    "tapd_importing": "Sincronizando...",
+    "tapd_import_not_linked": "O espaço do TAPD deste item não está vinculado a nenhum projeto, então não pode ser sincronizado.",
+    "tapd_import_failed": "Não foi possível sincronizar este item do TAPD. Tente novamente."
   },
   "inline_run": {
     "label": "Execução de {{name}}",
@@ -2287,5 +2295,32 @@
     "project_updated": "Projeto atualizado",
     "issue_moved": "Tarefa movida",
     "issue_updated": "Tarefa atualizada"
+  },
+  "links": {
+    "add": "Adicionar link",
+    "dialog_title": "Adicionar links",
+    "title_label": "Título",
+    "title_placeholder": "Título (opcional)",
+    "url_label": "URL",
+    "remove_row": "Remover",
+    "add_row": "Adicionar outro link",
+    "invalid_url": "Informe uma URL http(s) completa.",
+    "cancel": "Cancelar",
+    "save": "Adicionar",
+    "add_failed": "Não foi possível adicionar os links.",
+    "delete": "Remover link",
+    "delete_failed": "Não foi possível remover o link.",
+    "list_label": "Links"
+  },
+  "source": {
+    "story": "História",
+    "bug": "Bug"
+  },
+  "sub_status": {
+    "unassigned": "Não atribuída",
+    "processing": "Em processamento",
+    "awaiting_reply": "Aguardando resposta",
+    "awaiting_review": "Aguardando revisão",
+    "mark_done": "Marcar como concluída"
   }
 }

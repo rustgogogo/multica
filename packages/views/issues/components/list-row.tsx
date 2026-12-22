@@ -44,6 +44,7 @@ import { CustomStatusChip } from "./custom-status-chip";
 import { IssueBlockedMarker } from "./issue-blockers";
 import { IssueDuplicateOfMarker } from "./issue-duplicates";
 import { IssueAgentActivityIndicator } from "./issue-agent-activity-indicator";
+import { IssueSubStatusBadge } from "./issue-sub-status";
 import { IssuePullRequestChips, useIssuePullRequestSummaries } from "./pull-request-chips";
 import { useIssueSurfaceActionsOptional } from "../surface/actions-context";
 import { useIssueSurfaceSelection } from "../surface/selection-context";
@@ -57,6 +58,7 @@ import {
 import { useStatusLabel } from "../utils/status-label";
 import { Checkbox } from "@multica/ui/components/ui/checkbox";
 import { useLocale, useT } from "../../i18n";
+import { IssueSourceIcon } from "./issue-source-icon";
 
 export interface ChildProgress {
   done: number;
@@ -330,9 +332,11 @@ function ListRowContent({
           className={`flex min-w-0 flex-1 items-center gap-1.5 outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:outline-ring ${isDragging ? "pointer-events-none" : ""}`}
           {...peekLinkProps}
         >
+          <IssueSourceIcon source={issue.external_source} />
           <span className="truncate">{issue.title}</span>
           {/* Keep custom names visible when this row appears outside a status section. */}
           <CustomStatusChip status={issue.status} className="shrink-0" />
+          <IssueSubStatusBadge issue={issue} />
           <IssueBlockedMarker issue={issue} className="relative z-10" />
           <IssueDuplicateOfMarker issue={issue} insideLink className="relative z-10" />
           {showChildProgress && (

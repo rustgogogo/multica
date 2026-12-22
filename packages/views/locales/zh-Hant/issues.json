@@ -4,7 +4,15 @@
   },
   "desktop": {
     "link_other_instance": "桌面版連線的是另一個 Multica 執行個體。",
-    "link_workspace_unavailable": "此工作區在桌面版中無法使用。"
+    "link_workspace_unavailable": "此工作區在桌面版中無法使用。",
+    "tapd_lookup_failed": "查找這條 TAPD 任務失敗，請重試。",
+    "tapd_import_title": "是否同步該 TAPD 任務？",
+    "tapd_import_description": "這條 TAPD 任務還沒匯入 Multica，是否現在同步並開啟？",
+    "tapd_import_cancel": "取消",
+    "tapd_import_confirm": "同步並開啟",
+    "tapd_importing": "同步中...",
+    "tapd_import_not_linked": "這條 TAPD 任務所在的 TAPD 專案沒有關聯到 Multica 專案，無法同步。",
+    "tapd_import_failed": "同步這條 TAPD 任務失敗，請重試。"
   },
   "inline_run": {
     "label": "{{name}} 的執行",
@@ -2192,5 +2200,32 @@
     "project_updated": "專案已更新",
     "issue_moved": "任務已移動",
     "issue_updated": "任務已更新"
+  },
+  "links": {
+    "add": "新增連結",
+    "dialog_title": "新增連結",
+    "title_label": "標題",
+    "title_placeholder": "標題（選填）",
+    "url_label": "連結網址",
+    "remove_row": "移除",
+    "add_row": "再新增一個連結",
+    "invalid_url": "請輸入完整的 http(s) 連結。",
+    "cancel": "取消",
+    "save": "新增",
+    "add_failed": "新增連結失敗。",
+    "delete": "刪除連結",
+    "delete_failed": "刪除連結失敗。",
+    "list_label": "連結"
+  },
+  "source": {
+    "story": "需求",
+    "bug": "缺陷"
+  },
+  "sub_status": {
+    "unassigned": "待分配",
+    "processing": "處理中",
+    "awaiting_reply": "待回覆",
+    "awaiting_review": "待審核",
+    "mark_done": "標記為已完成"
   }
 }

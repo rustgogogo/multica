@@ -170,6 +170,7 @@ import { ListLoadMoreFooter } from "./list-load-more-footer";
 import { IssueAgentActivityIndicator } from "./issue-agent-activity-indicator";
 import { IssueBlockedMarker } from "./issue-blockers";
 import { IssueDuplicateOfMarker } from "./issue-duplicates";
+import { IssueSourceIcon } from "./issue-source-icon";
 import { IssuePullRequestChips, useIssuePullRequestSummaries } from "./pull-request-chips";
 import { issuePullRequestSummariesOptions } from "@multica/core/github";
 
@@ -782,6 +783,7 @@ export function InlineTitle({
         />
       ) : (
         <>
+          <IssueSourceIcon source={row.issue.external_source} />
           <button
             type="button"
             className="min-w-0 flex-1 truncate text-left hover:underline"

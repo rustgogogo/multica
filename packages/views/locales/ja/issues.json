@@ -4,7 +4,15 @@
   },
   "desktop": {
     "link_other_instance": "デスクトップアプリは別の Multica インスタンスに接続されています。",
-    "link_workspace_unavailable": "このワークスペースはデスクトップアプリでは利用できません。"
+    "link_workspace_unavailable": "このワークスペースはデスクトップアプリでは利用できません。",
+    "tapd_lookup_failed": "この TAPD 項目を検索できませんでした。もう一度お試しください。",
+    "tapd_import_title": "この TAPD 項目を同期しますか？",
+    "tapd_import_description": "この TAPD 項目はまだ Multica に取り込まれていません。今すぐ同期して開きますか？",
+    "tapd_import_cancel": "キャンセル",
+    "tapd_import_confirm": "同期して開く",
+    "tapd_importing": "同期中...",
+    "tapd_import_not_linked": "この TAPD 項目のワークスペースはどのプロジェクトにも紐付いていないため、同期できません。",
+    "tapd_import_failed": "この TAPD 項目を同期できませんでした。もう一度お試しください。"
   },
   "inline_run": {
     "label": "{{name}} の実行",
@@ -2192,5 +2200,32 @@
     "project_updated": "プロジェクトを更新しました",
     "issue_moved": "イシューを移動しました",
     "issue_updated": "イシューを更新しました"
+  },
+  "links": {
+    "add": "リンクを追加",
+    "dialog_title": "リンクを追加",
+    "title_label": "タイトル",
+    "title_placeholder": "タイトル（任意）",
+    "url_label": "URL",
+    "remove_row": "削除",
+    "add_row": "リンクをさらに追加",
+    "invalid_url": "http(s) から始まる完全な URL を入力してください。",
+    "cancel": "キャンセル",
+    "save": "追加",
+    "add_failed": "リンクを追加できませんでした。",
+    "delete": "リンクを削除",
+    "delete_failed": "リンクを削除できませんでした。",
+    "list_label": "リンク"
+  },
+  "source": {
+    "story": "ストーリー",
+    "bug": "バグ"
+  },
+  "sub_status": {
+    "unassigned": "未割り当て",
+    "processing": "処理中",
+    "awaiting_reply": "返信待ち",
+    "awaiting_review": "レビュー待ち",
+    "mark_done": "完了にする"
   }
 }

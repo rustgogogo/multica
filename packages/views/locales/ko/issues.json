@@ -4,7 +4,15 @@
   },
   "desktop": {
     "link_other_instance": "데스크톱 앱이 다른 Multica 인스턴스에 연결되어 있습니다.",
-    "link_workspace_unavailable": "데스크톱 앱에서 이 워크스페이스를 사용할 수 없습니다."
+    "link_workspace_unavailable": "데스크톱 앱에서 이 워크스페이스를 사용할 수 없습니다.",
+    "tapd_lookup_failed": "이 TAPD 항목을 찾지 못했습니다. 다시 시도하세요.",
+    "tapd_import_title": "이 TAPD 항목을 동기화할까요?",
+    "tapd_import_description": "이 TAPD 항목은 아직 Multica로 가져오지 않았습니다. 지금 동기화하고 열까요?",
+    "tapd_import_cancel": "취소",
+    "tapd_import_confirm": "동기화하고 열기",
+    "tapd_importing": "동기화 중...",
+    "tapd_import_not_linked": "이 TAPD 항목의 워크스페이스가 프로젝트에 연결되어 있지 않아 동기화할 수 없습니다.",
+    "tapd_import_failed": "이 TAPD 항목을 동기화하지 못했습니다. 다시 시도하세요."
   },
   "inline_run": {
     "label": "{{name}} 실행",
@@ -2192,5 +2200,32 @@
     "project_updated": "프로젝트가 업데이트되었습니다",
     "issue_moved": "이슈가 이동되었습니다",
     "issue_updated": "이슈가 업데이트되었습니다"
+  },
+  "links": {
+    "add": "링크 추가",
+    "dialog_title": "링크 추가",
+    "title_label": "제목",
+    "title_placeholder": "제목 (선택)",
+    "url_label": "URL",
+    "remove_row": "제거",
+    "add_row": "링크 더 추가",
+    "invalid_url": "http(s)로 시작하는 전체 URL을 입력하세요.",
+    "cancel": "취소",
+    "save": "추가",
+    "add_failed": "링크를 추가하지 못했습니다.",
+    "delete": "링크 제거",
+    "delete_failed": "링크를 제거하지 못했습니다.",
+    "list_label": "링크"
+  },
+  "source": {
+    "story": "스토리",
+    "bug": "버그"
+  },
+  "sub_status": {
+    "unassigned": "미할당",
+    "processing": "처리 중",
+    "awaiting_reply": "답변 대기",
+    "awaiting_review": "검토 대기",
+    "mark_done": "완료로 표시"
   }
 }

@@ -4,7 +4,15 @@
   },
   "desktop": {
     "link_other_instance": "The desktop app is connected to a different Multica instance.",
-    "link_workspace_unavailable": "This workspace is unavailable in the desktop app."
+    "link_workspace_unavailable": "This workspace is unavailable in the desktop app.",
+    "tapd_lookup_failed": "Couldn't look up this TAPD item. Try again.",
+    "tapd_import_title": "Sync this TAPD item?",
+    "tapd_import_description": "This TAPD item hasn't been imported into Multica yet. Sync it now and open it?",
+    "tapd_import_cancel": "Cancel",
+    "tapd_import_confirm": "Sync and open",
+    "tapd_importing": "Syncing...",
+    "tapd_import_not_linked": "This TAPD item's workspace isn't linked to a project, so it can't be synced.",
+    "tapd_import_failed": "Couldn't sync this TAPD item. Try again."
   },
   "inline_run": {
     "label": "{{name}} run",
@@ -2287,5 +2295,32 @@
     "project_updated": "Project updated",
     "issue_moved": "Issue moved",
     "issue_updated": "Issue updated"
+  },
+  "links": {
+    "add": "Add link",
+    "dialog_title": "Add links",
+    "title_label": "Title",
+    "title_placeholder": "Title (optional)",
+    "url_label": "URL",
+    "remove_row": "Remove",
+    "add_row": "Add another link",
+    "invalid_url": "Enter a full http(s) URL.",
+    "cancel": "Cancel",
+    "save": "Add",
+    "add_failed": "Couldn't add the links.",
+    "delete": "Remove link",
+    "delete_failed": "Couldn't remove the link.",
+    "list_label": "Links"
+  },
+  "source": {
+    "story": "Story",
+    "bug": "Bug"
+  },
+  "sub_status": {
+    "unassigned": "Unassigned",
+    "processing": "Processing",
+    "awaiting_reply": "Awaiting reply",
+    "awaiting_review": "Awaiting review",
+    "mark_done": "Mark done"
   }
 }

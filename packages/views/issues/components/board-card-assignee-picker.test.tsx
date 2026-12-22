@@ -96,6 +96,10 @@ vi.mock("../../squads/components/squad-profile-card", () => ({
   SquadProfileCard: () => null,
 }));
 
+vi.mock("./issue-sub-status", () => ({
+  IssueSubStatusBadge: () => null,
+}));
+
 vi.mock("./issue-agent-activity-indicator", () => ({
   IssueAgentActivityIndicator: () => null,
 }));
@@ -255,18 +259,15 @@ describe("BoardCardContent assignee picker run confirmation", () => {
     return issue;
   }
 
-  it("confirms before handing the issue to an agent", () => {
+  it("hands the issue to an agent without a confirmation", () => {
     const issue = renderAndPick("Builder");
 
-    const { modal, data } = useModalStore.getState();
-    expect(modal).toBe("issue-run-confirm");
-    expect(data).toMatchObject({
-      issueIds: [issue.id],
-      mode: "assign",
-      assigneeType: "agent",
-      assigneeId: "agent-2",
-    });
-    expect(actions.updateIssue).not.toHaveBeenCalled();
+    expect(useModalStore.getState().modal).toBeNull();
+    expect(actions.updateIssue).toHaveBeenCalledWith(
+      issue.id,
+      { assignee_type: "agent", assignee_id: "agent-2" },
+      expect.anything(),
+    );
   });
 
   it("applies a member reassignment directly", () => {

@@ -4,7 +4,15 @@
   },
   "desktop": {
     "link_other_instance": "L’application de bureau est connectée à une autre instance Multica.",
-    "link_workspace_unavailable": "Cet espace de travail n’est pas disponible dans l’application de bureau."
+    "link_workspace_unavailable": "Cet espace de travail n’est pas disponible dans l’application de bureau.",
+    "tapd_lookup_failed": "Impossible de rechercher cet élément TAPD. Réessayez.",
+    "tapd_import_title": "Synchroniser cet élément TAPD ?",
+    "tapd_import_description": "Cet élément TAPD n'a pas encore été importé dans Multica. Le synchroniser maintenant et l'ouvrir ?",
+    "tapd_import_cancel": "Annuler",
+    "tapd_import_confirm": "Synchroniser et ouvrir",
+    "tapd_importing": "Synchronisation...",
+    "tapd_import_not_linked": "L'espace TAPD de cet élément n'est lié à aucun projet, il ne peut donc pas être synchronisé.",
+    "tapd_import_failed": "Impossible de synchroniser cet élément TAPD. Réessayez."
   },
   "inline_run": {
     "label": "Exécution de {{name}}",
@@ -2287,5 +2295,32 @@
     "project_updated": "Projet mis à jour",
     "issue_moved": "Tâche déplacée",
     "issue_updated": "Tâche mise à jour"
+  },
+  "links": {
+    "add": "Ajouter un lien",
+    "dialog_title": "Ajouter des liens",
+    "title_label": "Titre",
+    "title_placeholder": "Titre (facultatif)",
+    "url_label": "URL",
+    "remove_row": "Retirer",
+    "add_row": "Ajouter un autre lien",
+    "invalid_url": "Saisissez une URL http(s) complète.",
+    "cancel": "Annuler",
+    "save": "Ajouter",
+    "add_failed": "Impossible d'ajouter les liens.",
+    "delete": "Retirer le lien",
+    "delete_failed": "Impossible de retirer le lien.",
+    "list_label": "Liens"
+  },
+  "source": {
+    "story": "Story",
+    "bug": "Bug"
+  },
+  "sub_status": {
+    "unassigned": "Non assignée",
+    "processing": "En traitement",
+    "awaiting_reply": "En attente de réponse",
+    "awaiting_review": "En attente de revue",
+    "mark_done": "Marquer terminée"
   }
 }

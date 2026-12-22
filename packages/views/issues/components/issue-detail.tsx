@@ -19,6 +19,8 @@ import { useDefaultLayout, usePanelRef } from "react-resizable-panels";
 import { AppLink, useBackOrReplace } from "../../navigation";
 import { IssueRelationsSection } from "./issue-blockers";
 import { IssueDuplicateBanner, isDuplicateIssue } from "./issue-duplicates";
+import { IssueSourceBadge } from "./issue-source-icon";
+import { IssueSubStatusBar } from "./issue-sub-status";
 import {
   AlertTriangle,
   CalendarClock,
@@ -52,6 +54,7 @@ import { useDocCollab, type DocCollaborator } from "../../docs/components/use-do
 import { ContentEditor, ReadonlyContent, type ContentEditorRef, TitleEditor, type TitleEditorRef, useFileDropZone, FileDropOverlay, useLazyEditor, useEditorUpload, PreviewSequenceProvider, collectPreviewSequence, ImageThumbnailsProvider } from "../../editor";
 import type { ImageSequenceBlock } from "@multica/core/attachments/image-sequence";
 import { FileUploadButton } from "@multica/ui/components/common/file-upload-button";
+import { IssueAddLinkButton, IssueLinksList } from "./issue-links-section";
 import {
   Tooltip,
   TooltipTrigger,
@@ -4149,6 +4152,12 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             }
           />
           <div id={descriptionSectionId}>
+          <IssueSourceBadge source={issue.external_source} />
+          <IssueSubStatusBar
+            issue={issue}
+            disabled={guest}
+            onMarkDone={() => handleUpdateField({ status: "done" })}
+          />
           <div data-mc="issue-title">
           {guest && <div className={cn("w-full leading-snug", titleSizeClass)}>{issue.title}</div>}
           {!guest && titleLazy.active && (
@@ -4437,7 +4446,9 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
                       onSelect={(file) => descEditorRef.current?.uploadFile(file)}
                     />
                   )}
+                  {!guest && <IssueAddLinkButton wsId={wsId} issueId={issue.id} />}
                 </div>
+                <IssueLinksList wsId={wsId} issueId={issue.id} canEdit={!guest} />
                 {descDragOver && <FileDropOverlay />}
               </div>
             );

@@ -4,7 +4,15 @@
   },
   "desktop": {
     "link_other_instance": "Приложение подключено к другому экземпляру Multica.",
-    "link_workspace_unavailable": "Это рабочее пространство недоступно в приложении."
+    "link_workspace_unavailable": "Это рабочее пространство недоступно в приложении.",
+    "tapd_lookup_failed": "Не удалось найти этот элемент TAPD. Попробуйте ещё раз.",
+    "tapd_import_title": "Синхронизировать этот элемент TAPD?",
+    "tapd_import_description": "Этот элемент TAPD ещё не импортирован в Multica. Синхронизировать и открыть его сейчас?",
+    "tapd_import_cancel": "Отмена",
+    "tapd_import_confirm": "Синхронизировать и открыть",
+    "tapd_importing": "Синхронизация...",
+    "tapd_import_not_linked": "Пространство TAPD этого элемента не связано ни с одним проектом, поэтому его нельзя синхронизировать.",
+    "tapd_import_failed": "Не удалось синхронизировать этот элемент TAPD. Попробуйте ещё раз."
   },
   "inline_run": {
     "label": "Запуск {{name}}",
@@ -2483,5 +2491,32 @@
     "project_updated": "Проект обновлён",
     "issue_moved": "Задача перемещена",
     "issue_updated": "Задача обновлена"
+  },
+  "links": {
+    "add": "Добавить ссылку",
+    "dialog_title": "Добавить ссылки",
+    "title_label": "Название",
+    "title_placeholder": "Название (необязательно)",
+    "url_label": "URL",
+    "remove_row": "Удалить",
+    "add_row": "Добавить ещё ссылку",
+    "invalid_url": "Введите полный URL с http(s).",
+    "cancel": "Отмена",
+    "save": "Добавить",
+    "add_failed": "Не удалось добавить ссылки.",
+    "delete": "Удалить ссылку",
+    "delete_failed": "Не удалось удалить ссылку.",
+    "list_label": "Ссылки"
+  },
+  "source": {
+    "story": "История",
+    "bug": "Баг"
+  },
+  "sub_status": {
+    "unassigned": "Не назначена",
+    "processing": "В обработке",
+    "awaiting_reply": "Ждёт ответа",
+    "awaiting_review": "Ждёт проверки",
+    "mark_done": "Отметить выполненной"
   }
 }

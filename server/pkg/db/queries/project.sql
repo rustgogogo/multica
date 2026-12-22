@@ -124,3 +124,40 @@ WHERE i.workspace_id = sqlc.arg('workspace_id')::uuid
   )
 ORDER BY a.created_at DESC, a.id DESC
 LIMIT sqlc.arg('row_limit');
+
+-- name: ListProjectDailyStatusCounts :many
+-- For each of the last day_count local days (in tz), how many of the
+-- project's issues sat in each status at the end of that day. The status at a
+-- moment is the latest status_changed activity before it; without one, the
+-- "from" of the first change after it; without any change, the current status.
+-- The integer series keeps the planner's row estimate exact; a timestamp
+-- series is estimated at 1000 rows, which tips the plan into JIT compilation
+-- that costs far more than the query itself.
+WITH days AS (
+    SELECT (today.d - n)::date AS day,
+           ((today.d - n + 1)::timestamp AT TIME ZONE sqlc.arg(tz)::text) AS day_end
+    FROM (SELECT (now() AT TIME ZONE sqlc.arg(tz)::text)::date AS d) AS today,
+         generate_series(0, sqlc.arg(day_count)::int - 1) AS n
+)
+SELECT t.day::date AS day,
+       t.status::text AS status,
+       count(*)::bigint AS issue_count
+FROM (
+    SELECT days.day,
+           COALESCE(
+               (SELECT a.details->>'to' FROM activity_log a
+                 WHERE a.issue_id = i.id AND a.action = 'status_changed' AND a.created_at < days.day_end
+                 ORDER BY a.created_at DESC LIMIT 1),
+               (SELECT a.details->>'from' FROM activity_log a
+                 WHERE a.issue_id = i.id AND a.action = 'status_changed' AND a.created_at >= days.day_end
+                 ORDER BY a.created_at ASC LIMIT 1),
+               i.status
+           ) AS status
+    FROM days
+    JOIN issue i
+      ON i.workspace_id = sqlc.arg(workspace_id)
+     AND i.project_id = sqlc.arg(project_id)
+     AND i.created_at < days.day_end
+) t
+GROUP BY t.day, t.status
+ORDER BY t.day, t.status;

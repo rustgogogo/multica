@@ -4,7 +4,15 @@
   },
   "desktop": {
     "link_other_instance": "桌面端连接的是另一个 Multica 实例。",
-    "link_workspace_unavailable": "此工作区在桌面端不可用。"
+    "link_workspace_unavailable": "此工作区在桌面端不可用。",
+    "tapd_lookup_failed": "查找这条 TAPD 任务失败，请重试。",
+    "tapd_import_title": "是否同步该 TAPD 任务？",
+    "tapd_import_description": "这条 TAPD 任务还没导入 Multica，是否现在同步并打开？",
+    "tapd_import_cancel": "取消",
+    "tapd_import_confirm": "同步并打开",
+    "tapd_importing": "同步中...",
+    "tapd_import_not_linked": "这条 TAPD 任务所在的 TAPD 项目没有关联到 Multica 项目，无法同步。",
+    "tapd_import_failed": "同步这条 TAPD 任务失败，请重试。"
   },
   "inline_run": {
     "label": "{{name}} 的运行",
@@ -2192,5 +2200,32 @@
     "project_updated": "项目已更新",
     "issue_moved": "任务已移动",
     "issue_updated": "任务已更新"
+  },
+  "links": {
+    "add": "添加链接",
+    "dialog_title": "添加链接",
+    "title_label": "标题",
+    "title_placeholder": "标题（可选）",
+    "url_label": "链接地址",
+    "remove_row": "移除",
+    "add_row": "再添加一个链接",
+    "invalid_url": "请输入完整的 http(s) 链接。",
+    "cancel": "取消",
+    "save": "添加",
+    "add_failed": "添加链接失败。",
+    "delete": "删除链接",
+    "delete_failed": "删除链接失败。",
+    "list_label": "链接"
+  },
+  "source": {
+    "story": "需求",
+    "bug": "缺陷"
+  },
+  "sub_status": {
+    "unassigned": "待分配",
+    "processing": "处理中",
+    "awaiting_reply": "待回复",
+    "awaiting_review": "待审核",
+    "mark_done": "标记为已完成"
   }
 }

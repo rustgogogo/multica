@@ -4,7 +4,15 @@
   },
   "desktop": {
     "link_other_instance": "La aplicación de escritorio está conectada a otra instancia de Multica.",
-    "link_workspace_unavailable": "Este espacio de trabajo no está disponible en la aplicación de escritorio."
+    "link_workspace_unavailable": "Este espacio de trabajo no está disponible en la aplicación de escritorio.",
+    "tapd_lookup_failed": "No se pudo buscar este elemento de TAPD. Inténtalo de nuevo.",
+    "tapd_import_title": "¿Sincronizar este elemento de TAPD?",
+    "tapd_import_description": "Este elemento de TAPD aún no se ha importado a Multica. ¿Sincronizarlo ahora y abrirlo?",
+    "tapd_import_cancel": "Cancelar",
+    "tapd_import_confirm": "Sincronizar y abrir",
+    "tapd_importing": "Sincronizando...",
+    "tapd_import_not_linked": "El espacio de TAPD de este elemento no está vinculado a ningún proyecto, así que no se puede sincronizar.",
+    "tapd_import_failed": "No se pudo sincronizar este elemento de TAPD. Inténtalo de nuevo."
   },
   "inline_run": {
     "label": "Ejecución de {{name}}",
@@ -2287,5 +2295,32 @@
     "project_updated": "Proyecto actualizado",
     "issue_moved": "Tarea movida",
     "issue_updated": "Tarea actualizada"
+  },
+  "links": {
+    "add": "Añadir enlace",
+    "dialog_title": "Añadir enlaces",
+    "title_label": "Título",
+    "title_placeholder": "Título (opcional)",
+    "url_label": "URL",
+    "remove_row": "Quitar",
+    "add_row": "Añadir otro enlace",
+    "invalid_url": "Introduce una URL http(s) completa.",
+    "cancel": "Cancelar",
+    "save": "Añadir",
+    "add_failed": "No se pudieron añadir los enlaces.",
+    "delete": "Quitar enlace",
+    "delete_failed": "No se pudo quitar el enlace.",
+    "list_label": "Enlaces"
+  },
+  "source": {
+    "story": "Historia",
+    "bug": "Error"
+  },
+  "sub_status": {
+    "unassigned": "Sin asignar",
+    "processing": "En proceso",
+    "awaiting_reply": "Esperando respuesta",
+    "awaiting_review": "Esperando revisión",
+    "mark_done": "Marcar como hecha"
   }
 }
