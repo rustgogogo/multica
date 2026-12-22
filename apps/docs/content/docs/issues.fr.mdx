@@ -105,6 +105,17 @@ Deux changements sont effectués par le système :
 - Lorsqu'une PR GitHub liée est fusionnée avec intention de clôture et qu'aucune autre PR liée n'est encore ouverte ou en brouillon, la tâche passe à `done`.
 </Callout>
 
+### Sous-statut de l'agent
+
+Les tâches ouvertes affichent, dans les listes et sur les cartes du tableau, une petite étiquette qui indique où en est le travail de l'agent :
+
+- **Non assignée** — aucun agent ni squad n'est encore assigné.
+- **En traitement** — une exécution d'agent est en cours ou en file d'attente, ou l'agent n'a pas encore pris la tâche.
+- **En attente de réponse** — l'agent a écrit le dernier commentaire : c'est à vous de répondre.
+- **En attente de revue** — l'agent a terminé et a passé la tâche en revue.
+
+Les tâches terminées ou annulées n'affichent pas d'étiquette. Sur la page de la tâche, **Marquer terminée**, à côté de l'étiquette, passe le statut à Terminé en un clic.
+
 ### Statuts personnalisés
 
 Un `owner` ou un `admin` peut ajouter et gérer des statuts comme **Revue de code**, **QA** ou **À corriger** dans la bibliothèque de statuts sous **Paramètres → Workflows**.
@@ -138,6 +149,10 @@ Les fichiers que les membres et les agents envoient dans les commentaires sont r
 Envoyer de nouveau un fichier de même nom et de même type ajoute une version au même livrable. La section ne l'affiche qu'une fois, avec son numéro de version (par exemple `v2`), et chaque carte de fichier dans les commentaires indique sa version. Dans la visionneuse, cliquez sur le numéro de version pour passer à une version plus ancienne, et sur **Afficher dans les commentaires** pour revenir au commentaire qui l'a envoyée.
 
 <DeliverablesDemo />
+
+## Liens
+
+Sous la description de la tâche, le bouton de lien à côté du bouton de pièce jointe ajoute des liens web à la tâche. Vous pouvez ajouter plusieurs liens à la fois, chacun avec un titre facultatif ; seules les URL `http://` ou `https://` complètes sont acceptées. Les liens sont listés sous la description par titre (ou par URL sans titre), et un clic ouvre le lien dans votre navigateur. Les membres peuvent retirer un lien de la liste ; les invités peuvent seulement les consulter. Une tâche contient au plus 100 liens.
 
 ## Projets et sous-tâches
 
@@ -190,7 +205,7 @@ Si certaines tâches refusent une modification, les autres sont quand même mise
 
 - Si la sélection couvre plusieurs projets, le menu des statuts ne propose que ceux que tous les workflows concernés autorisent. Une tâche qui n'accepte pas la modification garde sa valeur, les autres sont mises à jour.
 - Un changement de statut groupé s'applique directement. Les tâches assignées à un agent qui quittent `backlog` démarrent normalement une exécution.
-- Une assignation groupée à un agent ou à un squad demande d'abord de confirmer les exécutions qui vont démarrer ; si toutes les tâches sélectionnées sont en `backlog`, elle s'applique directement.
+- Une assignation groupée à un agent ou à un squad s'applique directement ; les tâches sélectionnées hors de `backlog` démarrent aussitôt une exécution.
 
 Les modifications réversibles sur une tâche (statut, responsable, priorité, projet), les déplacements par glisser-déposer dans les listes et tableaux ainsi que les modifications groupées d'attributs affichent une notification **Annuler** pendant 8 secondes. Hors champ de saisie et fenêtre, appuyer sur `⌘Z` (`Ctrl+Z` sous Windows et Linux) ou `Z` annule aussi le dernier changement sans lancer d'agent.
 

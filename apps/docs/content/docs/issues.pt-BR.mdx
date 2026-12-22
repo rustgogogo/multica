@@ -105,6 +105,17 @@ Duas mudanças são feitas pelo próprio sistema:
 - Quando todos os PRs vinculados à tarefa são mesclados, a tarefa passa para o status escolhido pelo espaço de trabalho (`done` por padrão) — a menos que o espaço de trabalho não altere o status ou que a opção esteja desativada na tarefa. Consulte [Integração com GitHub](/github-integration#when-merged-prs-move-an-issue).
 </Callout>
 
+### Substatus do agente [#agent-sub-status]
+
+Tarefas abertas mostram, nas listas e nos cartões do quadro, uma pequena etiqueta que indica em que ponto está o trabalho do agente:
+
+- **Não atribuída** — nenhum agente ou squad foi atribuído ainda.
+- **Em processamento** — uma execução do agente está em andamento ou na fila, ou o agente ainda não pegou a tarefa.
+- **Aguardando resposta** — o agente escreveu o comentário mais recente, então é a sua vez de responder.
+- **Aguardando revisão** — o agente terminou e moveu a tarefa para Em revisão.
+
+Tarefas concluídas ou canceladas não mostram etiqueta. Na página da tarefa, **Marcar como concluída**, ao lado da etiqueta, muda o status para Concluída com um clique.
+
 ### Status personalizados [#custom-statuses]
 
 Um `owner` (Proprietário) ou `admin` (Administrador) do espaço de trabalho pode adicionar status como **Revisão de código**, **QA** ou **Retrabalho** na biblioteca de status em **Configurações → Fluxos de trabalho**.
@@ -138,6 +149,10 @@ Arquivos enviados por membros e agentes em comentários são reunidos na seção
 Enviar novamente um arquivo com o mesmo nome e tipo adiciona uma nova versão do mesmo entregável. A seção o lista uma única vez com sua versão (por exemplo, `v2`), e cada cartão de arquivo nos comentários indica qual versão ele representa. No visualizador, clique no número da versão para alternar para uma anterior e em **Mostrar nos comentários** para ir direto ao comentário que fez o envio.
 
 <DeliverablesDemo />
+
+## Links
+
+Abaixo da descrição da tarefa, o botão de link ao lado do botão de anexo adiciona links da web à tarefa. Adicione vários links de uma vez, cada um com um título opcional; só URLs `http://` ou `https://` completas são aceitas. Os links aparecem abaixo da descrição pelo título (ou pela URL quando não há título), e clicar em um deles o abre no navegador. Membros podem remover um link da lista; convidados só podem visualizá-los. Uma tarefa tem no máximo 100 links.
 
 ## Projetos e subtarefas [#projects-and-sub-issues]
 
@@ -192,7 +207,7 @@ Se algumas tarefas não puderem receber uma alteração, as demais ainda são at
 
 - Quando a seleção abrange vários projetos, o menu de status oferece apenas status permitidos pelo fluxo de trabalho de todas as tarefas selecionadas. Uma tarefa que não suporta uma mudança mantém seu valor, e as demais são atualizadas.
 - Mudanças de status em lote são aplicadas diretamente. Tarefas atribuídas a agentes que saem de `backlog` começam a rodar normalmente.
-- Atribuir em lote a um agente ou squad pede confirmação antes das execuções que serão iniciadas; se todas as tarefas selecionadas estiverem em `backlog`, a atribuição é aplicada diretamente.
+- Atribuir em lote a um agente ou squad é aplicado diretamente; as tarefas selecionadas fora de `backlog` começam a rodar na hora.
 
 Alterações reversíveis em uma tarefa (status, responsável, prioridade, projeto), movimentações por arrastar e soltar em listas e quadros e edições em lote exibem um aviso **Desfazer** por 8 segundos. Fora de campos de texto e diálogos, pressionar `⌘Z` (`Ctrl+Z` no Windows e Linux) ou `Z` também reverte a última alteração sem iniciar execuções de agente.
 
