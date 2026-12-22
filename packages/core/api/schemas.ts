@@ -87,6 +87,7 @@ import type {
   Project,
   ProjectProgressDetail,
   ProjectActivityPage,
+  ProjectStatusTrend,
   ListProjectsResponse,
   MemberWithUser,
   IssueProperty,
@@ -1787,6 +1788,9 @@ export const IssueSchema = z.object({
   start_date: z.string().nullable(),
   due_date: z.string().nullable(),
   metadata: IssueMetadataSchema,
+  // Integration the issue was imported from ("tapd_story", "tapd_bug", ...);
+  // null for native issues. Older backends omit it.
+  external_source: z.string().nullable().optional().catch(null),
   // Older backends predate custom properties; default {} so consumers never
   // nil-guard issue.properties.
   properties: IssuePropertyValuesSchema,
@@ -1962,6 +1966,20 @@ export const ProjectActivityPageSchema = z.object({
 }).loose();
 
 export const EMPTY_PROJECT_ACTIVITY_PAGE: ProjectActivityPage = { entries: [], next_cursor: null };
+
+export const ProjectStatusTrendSchema = z.object({
+  days: z.array(z.object({
+    date: z.string(),
+    counts: z.record(z.string(), z.number()).default({}).catch({}),
+  }).loose()).default([]),
+}).loose();
+
+export const EMPTY_PROJECT_STATUS_TREND: ProjectStatusTrend = { days: [] };
+
+export const IssueExternalRefSchema = z.object({
+  id: z.string().min(1),
+  identifier: z.string().min(1),
+}).loose();
 
 export const EMPTY_LIST_PROJECTS_RESPONSE: ListProjectsResponse = { projects: [], total: 0 };
 
@@ -3213,6 +3231,7 @@ const AutopilotListItemSchema = z.object({
   assignee_id: z.string(),
   status: z.string(),
   execution_mode: z.string(),
+  system_type: z.string().nullable().optional().catch(null),
   issue_title_template: z.string().nullable().optional(),
   created_by_type: z.string(),
   created_by_id: z.string(),
@@ -5542,3 +5561,19 @@ export const ListMcpCallLogsResponseSchema = z.object({
   next_cursor: z.string().optional(),
   can_view_workspace: z.boolean().optional().catch(false).default(false),
 }).loose();
+
+export const MobileQRSessionSchema = z.object({
+  code: z.string().default(""),
+  expires_at: z.string().default(""),
+  public_url: z.string().optional().catch("").default(""),
+  lan_urls: z.array(z.string()).optional().catch([]).default([]),
+}).loose();
+
+export type MobileQRSession = z.infer<typeof MobileQRSessionSchema>;
+
+export const EMPTY_MOBILE_QR_SESSION: MobileQRSession = {
+  code: "",
+  expires_at: "",
+  public_url: "",
+  lan_urls: [],
+};

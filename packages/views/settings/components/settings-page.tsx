@@ -9,6 +9,7 @@ import {
   FolderGit2,
   Keyboard,
   KeyRound,
+  ListChecks,
   ListPlus,
   Lock,
   MessagesSquare,
@@ -59,6 +60,7 @@ import { VoiceInputTab } from "./voice-input-tab";
 import { PluginsTab } from "./plugins-tab";
 import { McpTab } from "./mcp-tab";
 import { MulticaMcpTab } from "./multica-mcp-tab";
+import { TapdTab } from "./tapd-tab";
 import { BillingTab } from "./billing-tab";
 import {
   SETTINGS_ANCHOR_ATTR,
@@ -269,6 +271,9 @@ export function SettingsPage({ extraDeviceTabs = [] }: SettingsPageProps = {}) {
               Plug,
               <MulticaMcpTab />,
             ),
+            entry("tapd", t(($) => $.page.tabs.tapd), ListChecks, <TapdTab />, {
+              adminOnly: true,
+            }),
             ...(pluginsEnabled
               ? [
                   entry("plugins", t(($) => $.page.tabs.plugins), Blocks, <PluginsTab />, {

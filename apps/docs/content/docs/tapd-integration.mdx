@@ -1,0 +1,50 @@
+---
+title: TAPD
+description: Bind TAPD workspaces to Multica projects and import their stories and bugs as issues on a schedule.
+---
+
+import { Callout } from "fumadocs-ui/components/callout";
+import { Step, Steps } from "fumadocs-ui/components/steps";
+
+<Callout type="warn">
+The server must set `MULTICA_TAPD_SECRET_KEY` (base64-encoded 32 bytes, for example `openssl rand -base64 32`). Without it, **Settings → TAPD** shows that the integration is not enabled on this server.
+</Callout>
+
+The TAPD integration imports stories and bugs from TAPD into Multica as [issues](/issues). Each TAPD workspace is bound to one [project](/projects), and a system [autopilot](/autopilots) runs the import on a schedule.
+
+## Connect with an access token
+
+Only workspace owners and admins can manage the integration.
+
+<Steps>
+<Step>
+Get a TAPD Open API access token. Multica sends it as `Authorization: Bearer <token>` on every TAPD request.
+</Step>
+<Step>
+In Multica, open **Settings → TAPD**, paste the token into **Access token**, and click **Save**. Multica verifies the token right away; **Verify** runs the check again at any time.
+</Step>
+</Steps>
+
+The token is encrypted at rest and is never shown again. To replace it, click **Replace token** and save a new one.
+
+## Bind TAPD workspaces
+
+Under **Workspace bindings**, pick one of the TAPD workspaces the token's user participates in and click **Bind**. Multica creates a project with the same name as the TAPD workspace and imports into it. Workspaces that are already bound are not listed. Unbinding keeps the project and its issues; binding the same TAPD workspace again creates a new project.
+
+The first binding creates the **TAPD sync** autopilot. It runs every hour by default and is assigned to the workspace's oldest active agent for display only; the sync does not start agent runs.
+
+## How sync works
+
+- Only stories owned by, and bugs currently assigned to, the TAPD user of the access token are imported. Each sync summary names that user.
+- Stories and bugs become new issues in the bound project with the TAPD title, priority, status name, and a link back to TAPD. The issue's [links](/issues#links) also get one titled `tapd` that opens the TAPD item; it is added again if missing when a later sync sees the item. Lists, boards, and the issue page mark imported stories with a clipboard icon and bugs with a red bug icon.
+- The issue status follows the TAPD status: statuses meaning not started become **Todo**, in development **In Progress**, in testing or awaiting release **In Review**, released or closed **Done**, and rejected or duplicate **Cancelled**. Statuses Multica doesn't recognize become **Backlog**.
+- Each TAPD item is imported once. When a later sync sees the item again, only the issue status is updated to match TAPD; other edits in TAPD are not copied.
+- The first sync imports every matching item; later syncs fetch only items modified since the previous sync.
+
+Click **Sync now** to run an import immediately. **Schedule & logs** opens the TAPD sync autopilot, where you can change the schedule, pause it, and read each run's result. The autopilot cannot be deleted or archived.
+
+While a sync is running, **Stop** cancels it. Items imported before it stopped are kept, and the run is recorded as failed with the reason "Stopped by a workspace member". A running sync can also be stopped from its run in **Schedule & logs**.
+
+## Disconnect
+
+**Disconnect** removes the stored access token and every workspace binding, and pauses the TAPD sync autopilot. Issues already imported stay. Connecting again and binding a workspace resumes the autopilot.

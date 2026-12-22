@@ -19,8 +19,14 @@ export type {
 } from "./client";
 export { parseWithFallback, setSchemaLogger } from "./schema";
 export type { ParseOptions } from "./schema";
-export { DuplicateIssueErrorBodySchema, parseAccountDeletionBlockers, parseAccountDeletionChanged } from "./schemas";
-export type { DuplicateIssueErrorBody } from "./schemas";
+export {
+  DuplicateIssueErrorBodySchema,
+  EMPTY_MOBILE_QR_SESSION,
+  MobileQRSessionSchema,
+  parseAccountDeletionBlockers,
+  parseAccountDeletionChanged,
+} from "./schemas";
+export type { DuplicateIssueErrorBody, MobileQRSession } from "./schemas";
 export { WSClient } from "./ws-client";
 export { setApiRequestObserver } from "./request-observer";
 export type { ApiRequestObserver } from "./request-observer";

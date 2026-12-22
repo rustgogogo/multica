@@ -1,0 +1,50 @@
+---
+title: TAPD
+description: Vincule espaços do TAPD a projetos do Multica e importe histórias e bugs como tarefas em uma programação.
+---
+
+import { Callout } from "fumadocs-ui/components/callout";
+import { Step, Steps } from "fumadocs-ui/components/steps";
+
+<Callout type="warn">
+O servidor precisa definir `MULTICA_TAPD_SECRET_KEY` (32 bytes codificados em base64, por exemplo `openssl rand -base64 32`). Sem ela, **Configurações → TAPD** informa que a integração não está ativada neste servidor.
+</Callout>
+
+A integração com o TAPD importa histórias e bugs do TAPD como [tarefas](/issues) do Multica. Cada espaço do TAPD é vinculado a um [projeto](/projects), e uma [automação](/autopilots) do sistema executa a importação em uma programação.
+
+## Conectar com um token de acesso
+
+Somente proprietários e administradores do workspace podem gerenciar a integração.
+
+<Steps>
+<Step>
+Obtenha um token de acesso da Open API do TAPD. O Multica o envia como `Authorization: Bearer <token>` em cada requisição ao TAPD.
+</Step>
+<Step>
+No Multica, abra **Configurações → TAPD**, cole o token em **Token de acesso** e clique em **Salvar**. O Multica verifica o token na hora; **Verificar** repete a verificação a qualquer momento.
+</Step>
+</Steps>
+
+O token é criptografado em repouso e nunca é exibido de novo. Para trocá-lo, clique em **Trocar token** e salve um novo.
+
+## Vincular espaços do TAPD
+
+Em **Espaços vinculados**, escolha um dos espaços do TAPD de que o usuário do token participa e clique em **Vincular**. O Multica cria um projeto com o mesmo nome do espaço do TAPD e importa nele. Espaços já vinculados não aparecem na lista. Desvincular mantém o projeto e suas tarefas; vincular de novo o mesmo espaço do TAPD cria um novo projeto.
+
+O primeiro vínculo cria a automação **TAPD sync**. Por padrão ela roda a cada hora e fica atribuída, apenas para exibição, ao agente ativo mais antigo do workspace; a sincronização não inicia execuções de agentes.
+
+## Como a sincronização funciona
+
+- Só são importadas as histórias cujo responsável é o usuário TAPD do token de acesso e os bugs atribuídos a ele no momento. Cada resumo de sincronização mostra esse usuário.
+- Histórias e bugs viram novas tarefas no projeto vinculado, com o título, a prioridade, o nome do status no TAPD e um link de volta para o TAPD. Os [links](/issues#links) da tarefa também recebem um link com o título `tapd` que abre o item no TAPD; ele é adicionado de novo se estiver faltando quando uma sincronização posterior encontra o item. Listas, quadros e a página da tarefa marcam histórias com um ícone de prancheta e bugs com um ícone de inseto vermelho.
+- O status da tarefa acompanha o status no TAPD: status não iniciados viram **A fazer**, em desenvolvimento **Em andamento**, em teste ou aguardando publicação **Em revisão**, publicados ou fechados **Concluída**, e rejeitados ou duplicados **Cancelada**. Status que o Multica não reconhece viram **Backlog**.
+- Cada item do TAPD é importado uma vez. Quando uma sincronização posterior encontra o item de novo, só o status da tarefa é atualizado para acompanhar o TAPD; outras edições no TAPD não são copiadas.
+- A primeira sincronização importa todos os itens correspondentes; as seguintes buscam só itens modificados desde a sincronização anterior.
+
+Clique em **Sincronizar agora** para importar imediatamente. **Programação e logs** abre a automação TAPD sync, onde você pode mudar a programação, pausá-la e ver o resultado de cada execução. Essa automação não pode ser excluída nem arquivada.
+
+Enquanto uma sincronização está em andamento, **Parar** a cancela. Os itens importados antes da parada são mantidos, e a execução é registrada como falha com o motivo "Stopped by a workspace member". Também é possível parar uma sincronização pela execução em **Programação e logs**.
+
+## Desconectar
+
+**Desconectar** remove o token de acesso salvo e todos os vínculos de espaços, e pausa a automação TAPD sync. As tarefas já importadas permanecem. Conectar de novo e vincular um espaço retoma a automação.

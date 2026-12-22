@@ -430,6 +430,11 @@ export function useSettingsSearchIndex(
         title: t(($) => $.page.tabs.multica_mcp),
         description: t(($) => $.multica_mcp.description),
       },
+      {
+        tab: "tapd",
+        title: t(($) => $.page.tabs.tapd),
+        description: t(($) => $.tapd.description),
+      },
     ];
     // Rows without an anchor describe a whole page: fold their copy into the
     // page entry so each page is indexed once, with its description.

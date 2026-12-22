@@ -238,6 +238,8 @@ export type {
   ProjectProgressLabel,
   ProjectActivityEntry,
   ProjectActivityPage,
+  ProjectStatusTrend,
+  ProjectStatusTrendDay,
   ListProjectMembersResponse,
   PrivateProjectOverview,
   ListPrivateProjectsResponse,

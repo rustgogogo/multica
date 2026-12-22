@@ -251,6 +251,8 @@ export interface Issue {
   start_date: string | null;
   due_date: string | null;
   metadata: IssueMetadata;
+  /** Integration the issue was imported from, e.g. "tapd_story" or "tapd_bug". */
+  external_source?: string | null;
   // Custom property values keyed by property definition id. Always present
   // in responses (empty object when unset), mirroring `metadata`.
   properties: IssuePropertyValues;

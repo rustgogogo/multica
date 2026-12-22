@@ -16,6 +16,8 @@ export const projectKeys = {
   // refresh the trend and breakdown.
   progress: (wsId: string, id: string) => [...projectKeys.detail(wsId, id), "progress"] as const,
   activity: (wsId: string, id: string) => [...projectKeys.detail(wsId, id), "activity"] as const,
+  statusTrend: (wsId: string, id: string, days: number, tz: string) =>
+    [...projectKeys.detail(wsId, id), "status-trend", days, tz] as const,
 };
 
 // The cached list includes archived projects: it doubles as the id → project
@@ -52,6 +54,14 @@ export function projectActivityOptions(wsId: string, id: string, pageSize = 30) 
     queryFn: ({ pageParam }) => api.listProjectActivity(id, { before: pageParam, limit: pageSize }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
+  });
+}
+
+// Under detail, so issue changes refresh it with the progress.
+export function projectStatusTrendOptions(wsId: string, id: string, days: number, tz: string) {
+  return queryOptions({
+    queryKey: projectKeys.statusTrend(wsId, id, days, tz),
+    queryFn: () => api.getProjectStatusTrend(id, { days, tz }),
   });
 }
 

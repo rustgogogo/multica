@@ -37,6 +37,8 @@ import { WorkspaceWakeupPageSchema, IssueWakeupSchema, IssueWakeupSummaryRowSche
 import { archivedInboxQuery, type ArchivedInboxFilters } from "../inbox/filters";
 import type { ArchivedInboxPage, ArchivedInboxFacets } from "../types/inbox";
 import { parseQoderConnection, parseQoderCatalog, type QoderInput } from "../runtimes/qoder-schema";
+import { parseTapdIntegration, parseTapdWorkspaces, parseTapdWorkspaceLink, parseTapdWorkspaceOptions } from "../tapd/schema";
+import { parseIssueLinks, type IssueLinkInput } from "../issues/link-schema";
 import { configStore } from "../config";
 import type {
   Issue,
@@ -163,6 +165,7 @@ import type {
   ArchiveProjectResponse,
   ProjectProgressDetail,
   ProjectActivityPage,
+  ProjectStatusTrend,
   CreateProjectRequest,
   UpdateProjectRequest,
   ListProjectsResponse,
@@ -415,6 +418,9 @@ import {
   type RefreshSessionResponse,
   RefreshSessionResponseSchema,
   EMPTY_REFRESH_SESSION_RESPONSE,
+  type MobileQRSession,
+  MobileQRSessionSchema,
+  EMPTY_MOBILE_QR_SESSION,
   IssueTableFacetsResponseSchema,
   IssueTableGroupsResponseSchema,
   IssueTableRowsResponseSchema,
@@ -445,6 +451,9 @@ import {
   ProjectProgressDetailSchema,
   EMPTY_PROJECT_PROGRESS_DETAIL,
   ProjectActivityPageSchema,
+  ProjectStatusTrendSchema,
+  IssueExternalRefSchema,
+  EMPTY_PROJECT_STATUS_TREND,
   EMPTY_PROJECT_ACTIVITY_PAGE,
   ListProjectMembersResponseSchema,
   ListPrivateProjectsResponseSchema,
@@ -1537,6 +1546,22 @@ export class ApiClient {
 
   async issueCliToken(): Promise<{ token: string }> {
     return this.fetch("/api/cli-token", { method: "POST" });
+  }
+
+  async createMobileQRSession(): Promise<MobileQRSession> {
+    const raw = await this.fetch<unknown>("/api/auth/mobile-qr", {
+      method: "POST",
+    });
+    const parsed = parseWithFallback<MobileQRSession>(
+      raw,
+      MobileQRSessionSchema,
+      EMPTY_MOBILE_QR_SESSION,
+      { endpoint: "POST /api/auth/mobile-qr" },
+    );
+    if (!parsed.code) {
+      throw new Error("Malformed response from POST /api/auth/mobile-qr");
+    }
+    return parsed;
   }
 
   /**
@@ -2700,6 +2725,55 @@ export class ApiClient {
     await this.fetch(`/api/workspaces/${wsId}/qoder/check`, { method: "POST", body: JSON.stringify({ name: input.name, base_url: input.baseUrl, environment_id: input.environmentId, qoder_token: input.qoderToken, github_tokens: input.githubTokens, max_concurrency: input.maxConcurrency, run_timeout_minutes: input.runTimeoutMinutes }) });
   }
 
+  // TAPD integration (workspace owner/admin only). The access token is write-only:
+  // the server never returns it.
+  async getTapdIntegration(wsId: string) {
+    return parseTapdIntegration(await this.fetch<unknown>(`/api/workspaces/${wsId}/tapd-integration`));
+  }
+  async saveTapdIntegration(wsId: string, input: { accessToken: string }) {
+    return parseTapdIntegration(
+      await this.fetch<unknown>(`/api/workspaces/${wsId}/tapd-integration`, {
+        method: "PUT",
+        body: JSON.stringify({ access_token: input.accessToken }),
+      }),
+    );
+  }
+  async verifyTapdIntegration(wsId: string) {
+    return parseTapdIntegration(
+      await this.fetch<unknown>(`/api/workspaces/${wsId}/tapd-integration/verify`, { method: "POST" }),
+    );
+  }
+  async deleteTapdIntegration(wsId: string): Promise<void> {
+    await this.fetch(`/api/workspaces/${wsId}/tapd-integration`, { method: "DELETE" });
+  }
+  async listTapdWorkspaces(wsId: string) {
+    return parseTapdWorkspaces(await this.fetch<unknown>(`/api/workspaces/${wsId}/tapd-workspaces`));
+  }
+  // TAPD workspaces the access token's user participates in, fetched live.
+  async listTapdWorkspaceOptions(wsId: string) {
+    return parseTapdWorkspaceOptions(await this.fetch<unknown>(`/api/workspaces/${wsId}/tapd-workspaces/options`));
+  }
+  // Creates a project named after the TAPD workspace and binds it.
+  async bindTapdWorkspace(wsId: string, input: { tapdWorkspaceId: string }) {
+    return parseTapdWorkspaceLink(
+      await this.fetch<unknown>(`/api/workspaces/${wsId}/tapd-workspaces/bind`, {
+        method: "POST",
+        body: JSON.stringify({ tapd_workspace_id: input.tapdWorkspaceId }),
+      }),
+    );
+  }
+  async unlinkTapdWorkspace(wsId: string, tapdWorkspaceId: string): Promise<void> {
+    await this.fetch(`/api/workspaces/${wsId}/tapd-workspaces/${encodeURIComponent(tapdWorkspaceId)}`, {
+      method: "DELETE",
+    });
+  }
+  async runTapdSync(wsId: string): Promise<AutopilotRun> {
+    const raw = await this.fetch<unknown>(`/api/workspaces/${wsId}/tapd-sync`, { method: "POST" });
+    return parseWithFallback(raw, AutopilotRunSchema, FALLBACK_AUTOPILOT_RUN, {
+      endpoint: "POST /api/workspaces/:id/tapd-sync",
+    });
+  }
+
   async listRuntimes(
     params?: { workspace_id?: string; owner?: "me" },
     workspaceSlug?: string,
@@ -3765,6 +3839,58 @@ export class ApiClient {
     });
     if (!parsed) throw new Error("GET /api/issues/subscribed returned a malformed body");
     return parsed.issue_ids;
+  }
+
+  async listIssuesAwaitingReply(): Promise<string[]> {
+    const raw = await this.fetch<unknown>("/api/issues/awaiting-reply");
+    const parsed = parseWithFallback<{ issue_ids: string[] } | null>(raw, SubscribedIssueIdsSchema, null, {
+      endpoint: "GET /api/issues/awaiting-reply",
+    });
+    return parsed?.issue_ids ?? [];
+  }
+
+  /**
+   * The issue imported from an external item (e.g. a TAPD story) in one
+   * workspace, or null when that workspace has none.
+   */
+  async findIssueByExternalRef(
+    workspaceId: string,
+    source: string,
+    externalId: string,
+  ): Promise<{ id: string; identifier: string } | null> {
+    const search = new URLSearchParams({ source, external_id: externalId });
+    try {
+      const raw = await this.fetch<unknown>(`/api/issues/external-ref?${search}`, {
+        headers: workspaceHeader({ workspaceId }),
+      });
+      return parseWithFallback<{ id: string; identifier: string } | null>(raw, IssueExternalRefSchema, null, {
+        endpoint: "GET /api/issues/external-ref",
+      });
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) return null;
+      throw err;
+    }
+  }
+
+  // Imports one TAPD story or bug into the project its TAPD workspace is
+  // linked to. Returns null when this workspace has no link for the item.
+  async importTapdItem(
+    workspaceId: string,
+    source: string,
+    externalId: string,
+  ): Promise<{ id: string; identifier: string } | null> {
+    try {
+      const raw = await this.fetch<unknown>(`/api/workspaces/${workspaceId}/tapd-import`, {
+        method: "POST",
+        body: JSON.stringify({ source, external_id: externalId }),
+      });
+      return parseWithFallback<{ id: string; identifier: string } | null>(raw, IssueExternalRefSchema, null, {
+        endpoint: "POST /api/workspaces/:id/tapd-import",
+      });
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) return null;
+      throw err;
+    }
   }
 
   async markIssueRead(issueId: string): Promise<void> {
@@ -5110,6 +5236,23 @@ export class ApiClient {
     });
   }
 
+  async listIssueLinks(issueId: string) {
+    const raw = await this.fetch<unknown>(`/api/issues/${issueId}/links`);
+    return parseIssueLinks(raw);
+  }
+
+  async createIssueLinks(issueId: string, links: IssueLinkInput[]) {
+    const raw = await this.fetch<unknown>(`/api/issues/${issueId}/links`, {
+      method: "POST",
+      body: JSON.stringify({ links }),
+    });
+    return parseIssueLinks(raw);
+  }
+
+  async deleteIssueLink(issueId: string, linkId: string): Promise<void> {
+    await this.fetch(`/api/issues/${issueId}/links/${linkId}`, { method: "DELETE" });
+  }
+
   // Fetches a fresh attachment metadata record. The server re-signs
   // `download_url` on every call (30 min expiry), so the click-time
   // download flow uses this endpoint to avoid handing the user a stale
@@ -5241,6 +5384,20 @@ export class ApiClient {
     const raw = await this.fetch<unknown>(`/api/projects/${id}/activity${query ? `?${query}` : ""}`);
     return parseWithFallback(raw, ProjectActivityPageSchema, EMPTY_PROJECT_ACTIVITY_PAGE, {
       endpoint: "GET /api/projects/:id/activity",
+    });
+  }
+
+  async getProjectStatusTrend(
+    id: string,
+    params: { days?: number; tz?: string } = {},
+  ): Promise<ProjectStatusTrend> {
+    const search = new URLSearchParams();
+    if (params.days) search.set("days", String(params.days));
+    if (params.tz) search.set("tz", params.tz);
+    const query = search.toString();
+    const raw = await this.fetch<unknown>(`/api/projects/${id}/status-trend${query ? `?${query}` : ""}`);
+    return parseWithFallback(raw, ProjectStatusTrendSchema, EMPTY_PROJECT_STATUS_TREND, {
+      endpoint: "GET /api/projects/:id/status-trend",
     });
   }
 
@@ -6038,6 +6195,17 @@ export class ApiClient {
     });
     return parseWithFallback(raw, AutopilotRunSchema, FALLBACK_AUTOPILOT_RUN, {
       endpoint: "POST /api/autopilots/:id/trigger",
+    });
+  }
+
+  // Stops a running run of a system autopilot (e.g. TAPD sync). The server
+  // broadcasts autopilot:run_done once the run has stopped.
+  async stopAutopilotRun(autopilotId: string, runId: string): Promise<AutopilotRun> {
+    const raw = await this.fetch<unknown>(`/api/autopilots/${autopilotId}/runs/${runId}/stop`, {
+      method: "POST",
+    });
+    return parseWithFallback(raw, AutopilotRunSchema, FALLBACK_AUTOPILOT_RUN, {
+      endpoint: "POST /api/autopilots/:id/runs/:runId/stop",
     });
   }
 

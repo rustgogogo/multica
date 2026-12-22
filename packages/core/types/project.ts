@@ -113,6 +113,19 @@ export interface ProjectActivityEntry {
   created_at: string;
 }
 
+/** How many of a project's issues sat in each status at the end of one day. */
+export interface ProjectStatusTrendDay {
+  /** Local calendar day, "YYYY-MM-DD". */
+  date: string;
+  /** Status key -> issue count. Statuses with no issues are absent. */
+  counts: Record<string, number>;
+}
+
+export interface ProjectStatusTrend {
+  /** Oldest first, one entry per day, today last. */
+  days: ProjectStatusTrendDay[];
+}
+
 export interface ProjectActivityPage {
   entries: ProjectActivityEntry[];
   /** Reads the next older page; null on the last one. */

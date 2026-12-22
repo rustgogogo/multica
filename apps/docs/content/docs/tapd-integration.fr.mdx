@@ -1,0 +1,50 @@
+---
+title: TAPD
+description: Liez des espaces TAPD à des projets Multica et importez leurs stories et bugs comme tâches selon une planification.
+---
+
+import { Callout } from "fumadocs-ui/components/callout";
+import { Step, Steps } from "fumadocs-ui/components/steps";
+
+<Callout type="warn">
+Le serveur doit définir `MULTICA_TAPD_SECRET_KEY` (32 octets encodés en base64, par exemple `openssl rand -base64 32`). Sans cette variable, **Paramètres → TAPD** indique que l’intégration n’est pas activée sur ce serveur.
+</Callout>
+
+L’intégration TAPD importe les stories et les bugs de TAPD comme [tâches](/issues) Multica. Chaque espace TAPD est lié à un [projet](/projects), et une [automatisation](/autopilots) système exécute l’import selon une planification.
+
+## Se connecter avec un jeton d’accès
+
+Seuls les propriétaires et administrateurs de l’espace de travail peuvent gérer l’intégration.
+
+<Steps>
+<Step>
+Procurez-vous un jeton d’accès de l’Open API TAPD. Multica l’envoie sous la forme `Authorization: Bearer <token>` à chaque requête TAPD.
+</Step>
+<Step>
+Dans Multica, ouvrez **Paramètres → TAPD**, collez le jeton dans **Jeton d’accès**, puis cliquez sur **Enregistrer**. Multica vérifie immédiatement le jeton ; **Vérifier** relance la vérification à tout moment.
+</Step>
+</Steps>
+
+Le jeton est chiffré au repos et n’est plus jamais affiché. Pour le remplacer, cliquez sur **Remplacer le jeton** et enregistrez-en un nouveau.
+
+## Lier des espaces TAPD
+
+Dans **Espaces liés**, choisissez un des espaces TAPD auxquels participe l’utilisateur du jeton et cliquez sur **Lier**. Multica crée un projet du même nom que l’espace TAPD et y importe les éléments. Les espaces déjà liés n’apparaissent pas dans la liste. Délier conserve le projet et ses tâches ; lier à nouveau le même espace TAPD crée un nouveau projet.
+
+La première liaison crée l’automatisation **TAPD sync**. Elle s’exécute toutes les heures par défaut et est assignée, à titre indicatif, à l’agent actif le plus ancien de l’espace de travail ; la synchronisation ne lance aucune exécution d’agent.
+
+## Fonctionnement de la synchronisation
+
+- Seules les stories dont l’utilisateur TAPD du jeton d’accès est responsable, et les bugs qui lui sont actuellement assignés, sont importés. Chaque résumé de synchronisation indique cet utilisateur.
+- Les stories et les bugs deviennent de nouvelles tâches dans le projet lié, avec le titre, la priorité, le nom de statut TAPD et un lien vers TAPD. Les [liens](/issues#liens) de la tâche reçoivent aussi un lien intitulé `tapd` qui ouvre l’élément TAPD ; il est rajouté s’il manque quand une synchronisation ultérieure retrouve l’élément. Les listes, tableaux et pages de tâche signalent les stories par une icône de presse-papiers et les bugs par une icône d’insecte rouge.
+- Le statut de la tâche suit le statut TAPD : les statuts non commencés deviennent **À faire**, en développement **En cours**, en test ou en attente de mise en ligne **En relecture**, mis en ligne ou fermés **Terminé**, et refusés ou en double **Annulé**. Les statuts que Multica ne reconnaît pas deviennent **À planifier**.
+- Chaque élément TAPD n’est importé qu’une fois. Quand une synchronisation ultérieure le retrouve, seul le statut de la tâche est mis à jour pour correspondre à TAPD ; les autres modifications faites dans TAPD ne sont pas copiées.
+- La première synchronisation importe tous les éléments concernés ; les suivantes ne récupèrent que les éléments modifiés depuis la synchronisation précédente.
+
+Cliquez sur **Synchroniser** pour lancer un import immédiatement. **Planification et journaux** ouvre l’automatisation TAPD sync, où vous pouvez modifier la planification, la mettre en pause et consulter le résultat de chaque exécution. Cette automatisation ne peut être ni supprimée ni archivée.
+
+Pendant une synchronisation, **Arrêter** l’annule. Les éléments importés avant l’arrêt sont conservés, et l’exécution est enregistrée comme échouée avec la raison « Stopped by a workspace member ». Une synchronisation en cours peut aussi être arrêtée depuis son exécution dans **Planification et journaux**.
+
+## Déconnecter
+
+**Déconnecter** supprime le jeton d’accès enregistré et toutes les liaisons d’espaces, et met en pause l’automatisation TAPD sync. Les tâches déjà importées sont conservées. Se reconnecter et lier un espace relance l’automatisation.

@@ -36,6 +36,9 @@ export interface Autopilot {
   // pauses and older servers.
   pause_reason?: string | null;
   execution_mode: AutopilotExecutionMode;
+  // Server-managed system autopilots (e.g. "tapd_sync") cannot be deleted or
+  // archived. Null for user-created autopilots; absent on older servers.
+  system_type?: string | null;
   issue_title_template: string | null;
   created_by_type: string;
   created_by_id: string;
