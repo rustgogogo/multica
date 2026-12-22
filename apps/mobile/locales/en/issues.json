@@ -42,7 +42,9 @@
     "assignee": "Assignee",
     "project": "Project",
     "label": "Label",
-    "clear": "Clear filters"
+    "clear": "Clear filters",
+    "no_project": "No project",
+    "done_hidden_hint": "Done issues are hidden by default. Select statuses to show exactly those."
   },
   "list": {
     "empty": "No issues match your filters",
@@ -157,7 +159,8 @@
     "created": "You haven't created any issues.",
     "agents": "No issues assigned to agents or squads.",
     "all": "No issues in this workspace.",
-    "members": "No issues assigned to a member."
+    "members": "No issues assigned to a member.",
+    "mine": "No issues related to you."
   },
   "menu": {
     "pin": "Pin",

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   ArrowUpRight,
   BookOpen,
@@ -12,6 +13,7 @@ import {
   Moon,
   Palette,
   Settings2,
+  Smartphone,
   Sun,
   User,
 } from "@multica/ui/icons";
@@ -45,6 +47,7 @@ import { useT } from "../i18n";
 import { AppLink } from "../navigation";
 import { isDesktopShell } from "../platform/local-directory";
 import { ThemeSwatch, useAppliedMode, useColorThemes, useThemeLabel } from "../settings/components/theme-swatch";
+import { MobileConnectDialog } from "../settings/components/mobile-connect-dialog";
 import { DISCORD_URL, DiscordIcon } from "./discord";
 import { CHANGELOG_URL, DOCS_URL, DOWNLOAD_URL } from "./help-links";
 import { RAIL_ICON_BUTTON_CLASS } from "./rail-styles";
@@ -90,6 +93,7 @@ export function AccountMenu() {
   const { themes: colorThemes, selected: selectedTheme } = useColorThemes();
   const themeLabel = useThemeLabel();
   const language = useLanguageSwitch();
+  const [mobileConnectOpen, setMobileConnectOpen] = useState(false);
   const modeValue = (mode ?? "system") as (typeof THEMES)[number]["value"];
   const name = user?.name ?? "";
   const avatar = (size: "md" | "lg") => (
@@ -102,6 +106,7 @@ export function AccountMenu() {
   );
 
   return (
+    <>
     <DropdownMenu>
       <TooltipHint label={t(($) => $.account.trigger)} side="right">
         <DropdownMenuTrigger
@@ -126,6 +131,10 @@ export function AccountMenu() {
           <DropdownMenuItem render={<AppLink href={`${p.settings()}?tab=profile`} />}>
             <User />
             {t(($) => $.account.profile)}
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setMobileConnectOpen(true)}>
+            <Smartphone />
+            {t(($) => $.account.connect_mobile)}
           </DropdownMenuItem>
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
@@ -227,5 +236,7 @@ export function AccountMenu() {
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
+    <MobileConnectDialog open={mobileConnectOpen} onOpenChange={setMobileConnectOpen} />
+    </>
   );
 }

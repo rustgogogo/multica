@@ -11,12 +11,18 @@
  */
 import { Pressable, ScrollView, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
+import { useQuery } from "@tanstack/react-query";
 import type { IssuePriority, IssueStatus } from "@multica/core/types";
 import { Text } from "@/components/ui/text";
 import { StatusIcon } from "@/components/ui/status-icon";
 import { PriorityIcon } from "@/components/ui/priority-icon";
 import { useIssuesViewStore } from "@/data/stores/issues-view-store";
-import { useMyIssuesViewStore } from "@/data/stores/my-issues-view-store";
+import {
+  NO_PROJECT_FILTER,
+  useMyIssuesViewStore,
+} from "@/data/stores/my-issues-view-store";
+import { projectListOptions } from "@/data/queries/projects";
+import { useWorkspaceStore } from "@/data/workspace-store";
 import { statusOptions } from "@/lib/issue-status";
 import { useIssueStatuses } from "@/lib/use-issue-statuses";
 import { useT } from "@/lib/i18n";
@@ -48,6 +54,15 @@ export default function IssuesFilterRoute() {
 
   const statusFilters = useScopedFilters(resolvedScope, "status");
   const priorityFilters = useScopedFilters(resolvedScope, "priority");
+  const projectFilters = useMyIssuesViewStore((s) => s.projectFilters);
+  const wsId = useWorkspaceStore((s) => s.currentWorkspaceId);
+  const { data: projects } = useQuery({
+    ...projectListOptions(wsId),
+    enabled: !!wsId && resolvedScope === "my",
+  });
+  const projectChoices = (projects ?? []).filter(
+    (p) => !p.archived_at || projectFilters.includes(p.id),
+  );
   // Same option list the status picker offers, so every status a user can set
   // is also a status they can filter by. (MUL-6243)
   const catalog = useIssueStatuses();
@@ -75,7 +90,7 @@ export default function IssuesFilterRoute() {
     }
   };
 
-  const hasActive = statusFilters.length > 0 || priorityFilters.length > 0;
+  const hasActive = statusFilters.length > 0 || priorityFilters.length > 0 || (resolvedScope === "my" && projectFilters.length > 0);
 
   return (
     <View className="flex-1">
@@ -96,7 +111,35 @@ export default function IssuesFilterRoute() {
         ) : null}
       </View>
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+        {resolvedScope === "my" ? (
+          <>
+            <SectionLabel>{t("filters.project")}</SectionLabel>
+            {[{ id: NO_PROJECT_FILTER, title: t("filters.no_project") }, ...projectChoices].map((project) => {
+              const checked = projectFilters.includes(project.id);
+              return (
+                <Pressable
+                  key={project.id}
+                  onPress={() => useMyIssuesViewStore.getState().toggleProjectFilter(project.id)}
+                  className={cn(
+                    "flex-row items-center gap-3 px-4 py-2.5 active:bg-secondary",
+                    checked && "bg-secondary/60",
+                  )}
+                >
+                  <Text className="flex-1 text-sm text-foreground" numberOfLines={1}>
+                    {project.title}
+                  </Text>
+                  <CheckMark checked={checked} />
+                </Pressable>
+              );
+            })}
+          </>
+        ) : null}
         <SectionLabel>{t("filters.status")}</SectionLabel>
+        {resolvedScope === "my" && statusFilters.length === 0 ? (
+          <View className="px-4 pb-1.5">
+            <Text className="text-xs text-muted-foreground">{t("filters.done_hidden_hint")}</Text>
+          </View>
+        ) : null}
         {statusChoices.map((option) => {
           const checked = statusFilters.includes(option.key);
           return (
@@ -122,8 +165,8 @@ export default function IssuesFilterRoute() {
           );
         })}
 
-        <SectionLabel>{t("filters.priority")}</SectionLabel>
-        {PRIORITY_ORDER.map((priority) => {
+        {resolvedScope === "all" ? <SectionLabel>{t("filters.priority")}</SectionLabel> : null}
+        {(resolvedScope === "all" ? PRIORITY_ORDER : []).map((priority) => {
           const checked = priorityFilters.includes(priority);
           return (
             <Pressable

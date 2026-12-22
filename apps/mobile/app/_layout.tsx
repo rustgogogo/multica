@@ -93,9 +93,14 @@ export default function RootLayout() {
                     <LightboxProvider>
                       <StatusBar style={isDarkColorScheme ? "light" : "dark"} />
                       <Stack screenOptions={{ headerShown: false }}>
-                        <Stack.Screen name="index" />
+                        <Stack.Screen name="index" options={{ gestureEnabled: false }} />
                         <Stack.Screen name="(auth)" />
-                        <Stack.Screen name="(app)" />
+                        <Stack.Screen name="(app)" options={{ gestureEnabled: false }} />
+                        <Stack.Screen name="auth/connect" />
+                        <Stack.Screen
+                          name="auth/scan"
+                          options={{ presentation: "modal" }}
+                        />
                       </Stack>
                       <PortalHost />
                     </LightboxProvider>

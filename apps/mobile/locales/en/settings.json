@@ -85,5 +85,10 @@
     "system": "System",
     "system_notifications": "System notifications",
     "chat_replies": "Include chat replies"
+  },
+  "server": {
+    "title": "Server",
+    "scan_qr": "Scan QR code to switch server",
+    "not_configured": "Not configured"
   }
 }

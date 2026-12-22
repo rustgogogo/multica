@@ -85,5 +85,10 @@
     "system": "系统",
     "system_notifications": "系统通知",
     "chat_replies": "包含聊天回复"
+  },
+  "server": {
+    "title": "服务器",
+    "scan_qr": "扫码切换服务器或账号",
+    "not_configured": "未配置"
   }
 }

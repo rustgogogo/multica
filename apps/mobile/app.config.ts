@@ -61,6 +61,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         : isStaging
           ? (process.env.EXPO_BUNDLE_IDENTIFIER_STAGING ?? "ai.multica.mobile.staging")
           : (process.env.EXPO_BUNDLE_IDENTIFIER_DEV ?? "ai.multica.mobile.dev"),
+      infoPlist: {
+        NSCameraUsageDescription:
+          "Allow Multica to access your camera to scan QR codes and sign in.",
+      },
     },
     plugins: [
       "expo-router",
@@ -80,6 +84,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
             "Allow Multica to access your photos to attach images to issues and comments.",
           cameraPermission: false,
           microphonePermission: false,
+        },
+      ],
+      [
+        "expo-camera",
+        {
+          cameraPermission:
+            "Allow Multica to access your camera to scan QR codes and sign in.",
+          microphonePermission: false,
+          recordAudioAndroid: false,
         },
       ],
       [

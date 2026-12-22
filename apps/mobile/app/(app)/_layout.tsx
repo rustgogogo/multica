@@ -11,5 +11,10 @@ import { useAuthStore } from "@/data/auth-store";
 export default function AppLayout() {
   const user = useAuthStore((s) => s.user);
   if (!user) return <Redirect href="/login" />;
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="select-workspace" options={{ gestureEnabled: false }} />
+      <Stack.Screen name="[workspace]" options={{ gestureEnabled: false }} />
+    </Stack>
+  );
 }

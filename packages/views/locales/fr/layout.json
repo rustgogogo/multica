@@ -237,7 +237,8 @@
     "mode": "Mode",
     "appearance_settings": "Paramètres d’apparence",
     "language": "Langue",
-    "shortcuts": "Raccourcis clavier"
+    "shortcuts": "Raccourcis clavier",
+    "connect_mobile": "Connecter l'app mobile"
   },
   "collection": {
     "filter": "Filtrer",

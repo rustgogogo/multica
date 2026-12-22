@@ -22,6 +22,7 @@ import * as SecureStore from "expo-secure-store";
 import { sessionEpochChanged } from "./session-epoch";
 
 const TOKEN_KEY = "multica_token";
+const SERVER_URL_KEY = "multica_api_url";
 
 // Tail of the write queue. Each operation chains onto the previous one so no
 // two can be in flight at once; failures do not stall the queue.
@@ -43,6 +44,18 @@ export async function setToken(token: string): Promise<void> {
 
 export async function clearToken(): Promise<void> {
   await serialize(() => SecureStore.deleteItemAsync(TOKEN_KEY));
+}
+
+export async function getServerUrl(): Promise<string | null> {
+  return SecureStore.getItemAsync(SERVER_URL_KEY);
+}
+
+export async function setServerUrl(url: string): Promise<void> {
+  await serialize(() => SecureStore.setItemAsync(SERVER_URL_KEY, url));
+}
+
+export async function clearServerUrl(): Promise<void> {
+  await serialize(() => SecureStore.deleteItemAsync(SERVER_URL_KEY));
 }
 
 /**

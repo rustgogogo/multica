@@ -237,7 +237,8 @@
     "mode": "Modo",
     "appearance_settings": "Configurações de aparência",
     "language": "Idioma",
-    "shortcuts": "Atalhos de teclado"
+    "shortcuts": "Atalhos de teclado",
+    "connect_mobile": "Conectar app móvel"
   },
   "collection": {
     "filter": "Filtrar",

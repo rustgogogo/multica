@@ -229,7 +229,8 @@
     "mode": "モード",
     "appearance_settings": "外観の設定",
     "language": "言語",
-    "shortcuts": "キーボードショートカット"
+    "shortcuts": "キーボードショートカット",
+    "connect_mobile": "モバイルアプリを接続"
   },
   "collection": {
     "filter": "フィルター",

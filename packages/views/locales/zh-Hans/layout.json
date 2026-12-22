@@ -229,7 +229,8 @@
     "mode": "模式",
     "appearance_settings": "外观设置",
     "language": "语言",
-    "shortcuts": "快捷键"
+    "shortcuts": "快捷键",
+    "connect_mobile": "手机扫码连接"
   },
   "collection": {
     "filter": "筛选",

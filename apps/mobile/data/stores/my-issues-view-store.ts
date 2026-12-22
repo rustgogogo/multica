@@ -17,13 +17,19 @@ import { create } from "zustand";
 import type { IssuePriority, IssueStatus } from "@multica/core/types";
 import type { MyIssuesScope } from "@/data/queries/issue-keys";
 
+/** Project filter value for issues that belong to no project. */
+export const NO_PROJECT_FILTER = "__none__";
+
 interface MyIssuesViewState {
   scope: MyIssuesScope;
   statusFilters: IssueStatus[];
   priorityFilters: IssuePriority[];
+  /** Project ids (or NO_PROJECT_FILTER). Empty = every project. */
+  projectFilters: string[];
   setScope: (scope: MyIssuesScope) => void;
   toggleStatusFilter: (status: IssueStatus) => void;
   togglePriorityFilter: (priority: IssuePriority) => void;
+  toggleProjectFilter: (projectId: string) => void;
   clearFilters: () => void;
 }
 
@@ -31,6 +37,7 @@ export const useMyIssuesViewStore = create<MyIssuesViewState>((set) => ({
   scope: "assigned",
   statusFilters: [],
   priorityFilters: [],
+  projectFilters: [],
   setScope: (scope) => set({ scope }),
   toggleStatusFilter: (status) =>
     set((state) => ({
@@ -44,5 +51,11 @@ export const useMyIssuesViewStore = create<MyIssuesViewState>((set) => ({
         ? state.priorityFilters.filter((p) => p !== priority)
         : [...state.priorityFilters, priority],
     })),
-  clearFilters: () => set({ statusFilters: [], priorityFilters: [] }),
+  toggleProjectFilter: (projectId) =>
+    set((state) => ({
+      projectFilters: state.projectFilters.includes(projectId)
+        ? state.projectFilters.filter((p) => p !== projectId)
+        : [...state.projectFilters, projectId],
+    })),
+  clearFilters: () => set({ statusFilters: [], priorityFilters: [], projectFilters: [] }),
 }));

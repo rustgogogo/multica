@@ -11,6 +11,7 @@ import { AvatarUploadControl } from "../../common/avatar-upload-control";
 import { useT } from "../../i18n";
 import { DeleteAccountDialog } from "./delete-account-dialog";
 import { GitIdentitySection } from "./git-identity-section";
+import { MobileConnectDialog } from "./mobile-connect-dialog";
 import {
   SettingsCard,
   SettingsRow,
@@ -55,6 +56,7 @@ export function AccountTab() {
 
   // `session` remounts the dialog on every opening so no input survives a close.
   const [deleteDialog, setDeleteDialog] = useState({ open: false, session: 0 });
+  const [mobileConnectOpen, setMobileConnectOpen] = useState(false);
 
   const descriptionTooLong = profileDescription.length > MAX_PROFILE_DESCRIPTION_LEN;
 
@@ -195,6 +197,24 @@ export function AccountTab() {
 
       <GitIdentitySection />
 
+      <SettingsSection title={t(($) => $.account.mobile_connect.section_title)}>
+        <SettingsCard>
+          <SettingsRow
+            anchor="mobile-app"
+            label={t(($) => $.account.mobile_connect.row_label)}
+            description={t(($) => $.account.mobile_connect.row_description)}
+          >
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setMobileConnectOpen(true)}
+            >
+              {t(($) => $.account.mobile_connect.open_button)}
+            </Button>
+          </SettingsRow>
+        </SettingsCard>
+      </SettingsSection>
+
       <SettingsSection title={t(($) => $.workspace.danger_zone)}>
         <SettingsCard>
           <SettingsRow
@@ -217,6 +237,11 @@ export function AccountTab() {
         key={deleteDialog.session}
         open={deleteDialog.open}
         onOpenChange={(open) => setDeleteDialog((d) => ({ ...d, open }))}
+      />
+
+      <MobileConnectDialog
+        open={mobileConnectOpen}
+        onOpenChange={setMobileConnectOpen}
       />
     </SettingsTab>
   );

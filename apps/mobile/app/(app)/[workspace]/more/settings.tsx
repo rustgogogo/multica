@@ -24,6 +24,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { workspaceListOptions } from "@/data/queries/workspaces";
 import { useAuthStore } from "@/data/auth-store";
+import { useActiveServerUrl } from "@/data/server-url-store";
 import { useWorkspaceStore } from "@/data/workspace-store";
 import {
   useColorScheme,
@@ -56,6 +57,7 @@ function initialsOf(name: string | undefined): string {
 export default function SettingsPage() {
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
+  const serverUrl = useActiveServerUrl();
   const currentSlug = useWorkspaceStore((s) => s.currentWorkspaceSlug);
   const setCurrentWorkspace = useWorkspaceStore((s) => s.setCurrentWorkspace);
   const clearWorkspace = useWorkspaceStore((s) => s.clear);
@@ -225,6 +227,18 @@ export default function SettingsPage() {
             );
           })}
         </RadioGroup>
+      </SectionGroup>
+
+      <SectionGroup title={t("server.title")}>
+        <NavRow
+          onPress={() => router.push("/auth/scan")}
+          leading={
+            <Ionicons name="qr-code-outline" size={20} color={mutedFg} />
+          }
+          title={t("server.scan_qr")}
+          subtitle={serverUrl || t("server.not_configured")}
+          chevronColor={mutedFg}
+        />
       </SectionGroup>
 
       <View className="pt-2">

@@ -135,18 +135,10 @@ import {
 } from "./schemas";
 import type { ZodType } from "zod";
 import { getCurrentSlug } from "./workspace-store";
+import { getActiveServerUrl, normalizeServerUrl } from "./server-url-store";
 import { parseWithFallback } from "@/lib/parse-response";
 import { createRequestId } from "@/lib/request-id";
 import { buildCommentUpdateBody } from "./revision";
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
-
-if (!API_URL) {
-  throw new Error(
-    "EXPO_PUBLIC_API_URL is not set. Add it to the apps/mobile env file for " +
-      "the variant you are running (see apps/mobile/README.md).",
-  );
-}
 
 export interface LoginResponse {
   token: string;
@@ -208,6 +200,16 @@ class ApiClient {
     return this.token;
   }
 
+  getBaseUrl(): string {
+    const url = getActiveServerUrl();
+    if (!url) {
+      throw new Error(
+        "No Multica server URL configured. Scan a QR code or set EXPO_PUBLIC_API_URL.",
+      );
+    }
+    return url;
+  }
+
   setOptions(options: ApiClientOptions) {
     this.options = { ...this.options, ...options };
   }
@@ -264,7 +266,7 @@ class ApiClient {
 
     let res: Response;
     try {
-      res = await fetch(`${API_URL}${path}`, {
+      res = await fetch(`${this.getBaseUrl()}${path}`, {
         ...init,
         signal: controller.signal,
         headers,
@@ -1357,7 +1359,7 @@ class ApiClient {
 
     console.log(`[api] → POST ${path}`, { rid, filename: asset.name });
 
-    const res = await fetch(`${API_URL}${path}`, {
+    const res = await fetch(`${this.getBaseUrl()}${path}`, {
       method: "POST",
       headers,
       body: formData,
@@ -1404,6 +1406,79 @@ class ApiClient {
       throw new ApiError("Upload response invalid", res.status, json);
     }
     return parsed.data;
+  }
+
+  /**
+   * Redeem a one-time QR pairing code against an explicit target server URL
+   * without mutating the active server/session or triggering `onUnauthorized`
+   * if the code is rejected.
+   */
+  async exchangeMobileQR(baseUrl: string, code: string): Promise<LoginResponse> {
+    const normalizedBase = normalizeServerUrl(baseUrl);
+    if (!normalizedBase) {
+      throw new ApiError("Invalid server URL", 400);
+    }
+    const rid = createRequestId();
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => {
+      controller.abort(new Error(`request timed out after ${FETCH_TIMEOUT_MS}ms`));
+    }, FETCH_TIMEOUT_MS);
+
+    let res: Response;
+    try {
+      res = await fetch(`${normalizedBase}/auth/mobile-qr/exchange`, {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          "Content-Type": "application/json",
+          "X-Client-Platform": "mobile",
+          "X-Client-OS": "ios",
+          "X-Client-Version": "0.1.0",
+          "X-Request-ID": rid,
+        },
+        body: JSON.stringify({ code }),
+      });
+    } catch (err) {
+      clearTimeout(timeoutId);
+      if (err instanceof Error && err.name === "AbortError") {
+        throw new ApiError(`Request timed out after ${FETCH_TIMEOUT_MS}ms`, 0);
+      }
+      throw err;
+    }
+    clearTimeout(timeoutId);
+
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      body = undefined;
+    }
+
+    if (!res.ok) {
+      const message =
+        (body && typeof body === "object" && "error" in body
+          ? String((body as { error: unknown }).error)
+          : body && typeof body === "object" && "message" in body
+            ? String((body as { message: unknown }).message)
+            : null) ?? `${res.status} ${res.statusText}`;
+      throw new ApiError(message, res.status, body);
+    }
+
+    const token =
+      body && typeof body === "object" && "token" in body && typeof (body as { token: unknown }).token === "string"
+        ? (body as { token: string }).token
+        : "";
+    const rawUser =
+      body && typeof body === "object" && "user" in body
+        ? (body as { user: unknown }).user
+        : undefined;
+    const user = parseWithFallback(rawUser, UserSchema, EMPTY_USER, {
+      endpoint: "POST /auth/mobile-qr/exchange",
+    });
+    if (!token || !user.id) {
+      throw new ApiError("Invalid sign-in response from server", res.status, body);
+    }
+    return { token, user };
   }
 }
 

@@ -1,14 +1,12 @@
 /**
- * "My Issues" tab. Three scopes — assigned / created / agents — mirroring
- * web's `packages/views/my-issues/components/my-issues-page.tsx:48-65`. The
- * `agents` scope label is "Agents and Squads" because the backend predicate
- * (`involves_user_id`, MUL-2397) surfaces both the user's owned agents and
- * squads they're involved in (member / leader / has an owned agent inside).
+ * "My Issues" tab. Shows every issue related to the user — assigned to
+ * them, created by them, or assigned to their agents / squads — merged into
+ * one list across all statuses (see `myAllIssuesOptions`).
  *
- * Issues are grouped by concrete status key; empty sections are omitted.
- * Category controls lifecycle behavior and ordering, not section identity.
+ * Filters: project + status. With no status selected, done issues are hidden;
+ * picking statuses shows exactly those. Issues are grouped by concrete status
+ * key; empty sections are omitted.
  *
- * Status + Priority filters mirror web's MyIssuesHeader filter sub-menus.
  * Filter state lives in `useMyIssuesViewStore` and is cleared on workspace
  * change via the shared `useClearFiltersOnWorkspaceChange` hook.
  */
@@ -17,10 +15,7 @@ import { Pressable, SectionList, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { router, useIsFocused } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import type {
-  IssuePriority,
-  IssueStatus,
-} from "@multica/core/types";
+import type { IssueStatus } from "@multica/core/types";
 import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
 import { Header } from "@/components/ui/header";
@@ -28,30 +23,21 @@ import { HeaderActions } from "@/components/ui/app-header-actions";
 import { StatusIcon } from "@/components/ui/status-icon";
 import { IssueRow } from "@/components/issue/issue-row";
 import { IssuesLoading } from "@/components/issue/issues-loading";
-import {
-  buildMyIssuesFilter,
-  myIssueListOptions,
-} from "@/data/queries/my-issues";
-import type { MyIssuesScope } from "@/data/queries/issue-keys";
+import { myAllIssuesOptions } from "@/data/queries/my-issues";
+import { projectListOptions } from "@/data/queries/projects";
 import { useAuthStore } from "@/data/auth-store";
 import { useWorkspaceStore } from "@/data/workspace-store";
-import { useMyIssuesViewStore } from "@/data/stores/my-issues-view-store";
+import {
+  NO_PROJECT_FILTER,
+  useMyIssuesViewStore,
+} from "@/data/stores/my-issues-view-store";
 import { useClearFiltersOnWorkspaceChange } from "@/lib/use-clear-filters-on-workspace-change";
-import { PRIORITY_LABEL } from "@/lib/issue-status";
 import { useT } from "@/lib/i18n";
 import { useIssueStatuses } from "@/lib/use-issue-statuses";
 import { groupIssuesByStatus } from "@/lib/group-issues-by-status";
-import { filterIssues } from "@/lib/filter-issues";
+import { filterMyIssues } from "@/lib/filter-my-issues";
 import { useColorScheme } from "@/lib/use-color-scheme";
 import { THEME } from "@/lib/theme";
-
-// Mobile pill row has tight width on SE3 (375pt). Three pills + Filter icon
-// must fit in 343pt usable space, so the agents scope renders "Agents" — the
-// full "Agents and Squads" label (~135pt) blows past safe limits and breaks
-// under Dynamic Type. Semantics unchanged: same backend predicate
-// (`involves_user_id`, MUL-2397) covers owned agents + related squads; the
-// empty state copy still says "agents or squads".
-const SCOPES: MyIssuesScope[] = ["assigned", "created", "agents"];
 
 export default function MyIssues() {
   const isFocused = useIsFocused();
@@ -60,10 +46,8 @@ export default function MyIssues() {
   const wsSlug = useWorkspaceStore((s) => s.currentWorkspaceSlug);
   const { t } = useT("issues");
 
-  const scope = useMyIssuesViewStore((s) => s.scope);
-  const setScope = useMyIssuesViewStore((s) => s.setScope);
   const statusFilters = useMyIssuesViewStore((s) => s.statusFilters);
-  const priorityFilters = useMyIssuesViewStore((s) => s.priorityFilters);
+  const projectFilters = useMyIssuesViewStore((s) => s.projectFilters);
 
   const openFilter = () => {
     if (!wsSlug) return;
@@ -78,34 +62,32 @@ export default function MyIssues() {
     wsId,
   );
 
-  const filter = useMemo(
-    () => (userId ? buildMyIssuesFilter(scope, userId) : { assignee_id: "" }),
-    [scope, userId],
+  const { data, isLoading, error, refetch, isRefetching } = useQuery(
+    myAllIssuesOptions(wsId, userId),
   );
-
-  const { data, isLoading, error, refetch, isRefetching } = useQuery({
-    ...myIssueListOptions(wsId, scope, filter),
-    enabled: !!wsId && !!userId,
-  });
+  const { data: projects } = useQuery(projectListOptions(wsId));
 
   // Catalog labels and ordering enhance exact-key sections without blocking rows.
   const catalog = useIssueStatuses();
 
-  // Apply client-side status + priority filter. Mirrors the predicate at
-  // packages/views/issues/utils/filter.ts:30-34 via filterIssues().
   const filtered = useMemo(
-    () => filterIssues(data ?? [], statusFilters, priorityFilters),
-    [data, statusFilters, priorityFilters],
+    () =>
+      filterMyIssues(data ?? [], {
+        statusFilters,
+        projectFilters,
+        isDoneStatus: (s) => catalog.categoryOf(s) === "done",
+      }),
+    [data, statusFilters, projectFilters, catalog],
   );
 
   const sections = useMemo(() => groupIssuesByStatus(filtered, catalog.statuses), [filtered, catalog.statuses]);
 
   const hasActiveFilters =
-    statusFilters.length > 0 || priorityFilters.length > 0;
-  const scopeItems = SCOPES.map((value) => ({
-    value,
-    label: t(`tabs.${value}`),
-  }));
+    statusFilters.length > 0 || projectFilters.length > 0;
+  const projectLabelOf = (id: string) =>
+    id === NO_PROJECT_FILTER
+      ? t("filters.no_project")
+      : projects?.find((p) => p.id === id)?.title ?? id;
 
   const showEmptyState =
     !isLoading && !error && filtered.length === 0;
@@ -113,23 +95,22 @@ export default function MyIssues() {
   return (
     <View className="flex-1 bg-background">
       <Header title={t("navigation:tabs.my_issues")} right={<HeaderActions />} />
-      <ScopeToolbar
-        scopes={scopeItems}
-        scope={scope}
-        onChange={(v) => setScope(v)}
+      <FilterToolbar
+        projectCount={projectFilters.length}
+        statusCount={statusFilters.length}
         onOpenFilter={openFilter}
-        hasActiveFilters={hasActiveFilters}
       />
       {hasActiveFilters ? (
         <ActiveFilterChips
           statusFilters={statusFilters}
-          priorityFilters={priorityFilters}
+          projectFilters={projectFilters}
           statusLabelOf={catalog.labelOf}
+          projectLabelOf={projectLabelOf}
           onClearStatus={(s) =>
             useMyIssuesViewStore.getState().toggleStatusFilter(s)
           }
-          onClearPriority={(p) =>
-            useMyIssuesViewStore.getState().togglePriorityFilter(p)
+          onClearProject={(p) =>
+            useMyIssuesViewStore.getState().toggleProjectFilter(p)
           }
         />
       ) : null}
@@ -151,7 +132,7 @@ export default function MyIssues() {
           message={
             hasActiveFilters
               ? t("empty.filtered")
-              : t(`empty.${scope}`)
+              : t("empty.mine")
           }
         />
       ) : (
@@ -187,122 +168,92 @@ export default function MyIssues() {
 }
 
 /**
- * Outline icon button matching the pill height so the toolbar row reads as
- * one visual group. Mirrors web `IssuesHeader` / `MyIssuesHeader` filter
- * trigger (`packages/views/my-issues/components/my-issues-header.tsx:174`),
- * which is also `variant="outline"` + icon-sized — NOT the ghost-style we'd
- * get from <IconButton>. Square (`w-9`) with `px-0` to suppress the sm
- * default `px-3`.
+ * Toolbar row: "Project" and "Status" filter triggers. Both open the shared
+ * filter sheet; a count badge shows how many values are selected.
  */
-function FilterButton({
-  onPress,
-  hasActiveFilters,
+function FilterToolbar({
+  projectCount,
+  statusCount,
+  onOpenFilter,
 }: {
-  onPress: () => void;
-  hasActiveFilters: boolean;
+  projectCount: number;
+  statusCount: number;
+  onOpenFilter: () => void;
 }) {
   const { t } = useT("issues");
-  const { colorScheme } = useColorScheme();
   return (
-    <View style={{ position: "relative" }} className="ml-2">
-      <Button
-        variant="outline"
-        size="sm"
-        onPress={onPress}
-        accessibilityLabel={t("header_filter")}
-        className="w-9 px-0"
-      >
-        <Ionicons
-          name="options-outline"
-          size={16}
-          color={THEME[colorScheme].mutedForeground}
-        />
-      </Button>
-      {hasActiveFilters ? (
-        <View
-          pointerEvents="none"
-          className="absolute top-1 right-1 size-1.5 rounded-full bg-brand"
-        />
-      ) : null}
-    </View>
-  );
-}
-
-/**
- * Toolbar row mirroring web `MyIssuesHeader` / `IssuesHeader`
- * (`packages/views/my-issues/components/my-issues-header.tsx:138-163`):
- * left-aligned scope pill group + right-side Filter icon (red dot when
- * filters are active). Replaces the previous full-width segmented tabs +
- * Filter-in-title-bar split — keeps scope and the filter affordance in the
- * same row, because they both control the list directly below.
- */
-function ScopeToolbar<S extends string>({
-  scopes,
-  scope,
-  onChange,
-  onOpenFilter,
-  hasActiveFilters,
-}: {
-  scopes: { value: S; label: string }[];
-  scope: S;
-  onChange: (value: S) => void;
-  onOpenFilter: () => void;
-  hasActiveFilters: boolean;
-}) {
-  return (
-    <View className="flex-row items-center justify-between px-4 pt-2 pb-2">
-      <View className="flex-row items-center gap-1 flex-shrink min-w-0">
-        {scopes.map((s) => {
-          const active = scope === s.value;
-          return (
-            <Button
-              key={s.value}
-              variant="outline"
-              size="sm"
-              onPress={() => onChange(s.value)}
-              className={active ? "bg-accent" : ""}
-              accessibilityState={{ selected: active }}
-            >
-              <Text
-                numberOfLines={1}
-                className={active ? "text-accent-foreground" : "text-muted-foreground"}
-              >
-                {s.label}
-              </Text>
-            </Button>
-          );
-        })}
-      </View>
-      <FilterButton
+    <View className="flex-row items-center gap-2 px-4 pt-2 pb-2">
+      <FilterTrigger
+        icon="folder-outline"
+        label={t("filters.project")}
+        count={projectCount}
         onPress={onOpenFilter}
-        hasActiveFilters={hasActiveFilters}
+      />
+      <FilterTrigger
+        icon="ellipse-outline"
+        label={t("filters.status")}
+        count={statusCount}
+        onPress={onOpenFilter}
       />
     </View>
   );
 }
 
+function FilterTrigger({
+  icon,
+  label,
+  count,
+  onPress,
+}: {
+  icon: "folder-outline" | "ellipse-outline";
+  label: string;
+  count: number;
+  onPress: () => void;
+}) {
+  const { colorScheme } = useColorScheme();
+  const active = count > 0;
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onPress={onPress}
+      className={active ? "bg-accent" : ""}
+      accessibilityState={{ selected: active }}
+    >
+      <View className="flex-row items-center gap-1.5">
+        <Ionicons name={icon} size={14} color={THEME[colorScheme].mutedForeground} />
+        <Text className={active ? "text-accent-foreground" : "text-muted-foreground"}>
+          {active ? `${label} · ${count}` : label}
+        </Text>
+        <Ionicons name="chevron-down" size={12} color={THEME[colorScheme].mutedForeground} />
+      </View>
+    </Button>
+  );
+}
+
 function ActiveFilterChips({
   statusFilters,
-  priorityFilters,
+  projectFilters,
   statusLabelOf,
+  projectLabelOf,
   onClearStatus,
-  onClearPriority,
+  onClearProject,
 }: {
   statusFilters: IssueStatus[];
-  priorityFilters: IssuePriority[];
+  projectFilters: string[];
   /** Resolves a status KEY — which can be a custom one — to its label. */
   statusLabelOf: (statusKey: string) => string;
+  projectLabelOf: (projectId: string) => string;
   onClearStatus: (s: IssueStatus) => void;
-  onClearPriority: (p: IssuePriority) => void;
+  onClearProject: (p: string) => void;
 }) {
-  const { t } = useT("issues");
   return (
     <View className="flex-row flex-wrap gap-1.5 px-4 pb-2">
+      {projectFilters.map((p) => (
+        <Chip key={`p-${p}`} label={projectLabelOf(p)} onClear={() => onClearProject(p)} />
+      ))}
       {statusFilters.map((s) => (
         <Chip key={`s-${s}`} label={statusLabelOf(s)} onClear={() => onClearStatus(s)} />
-      ))}
-      {priorityFilters.map((p) => (
-        <Chip key={`p-${p}`} label={t(PRIORITY_LABEL[p])} onClear={() => onClearPriority(p)} />
       ))}
     </View>
   );

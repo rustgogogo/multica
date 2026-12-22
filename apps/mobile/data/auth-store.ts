@@ -12,9 +12,23 @@
 import { create } from "zustand";
 import type { User } from "@multica/core/types";
 import { api, ApiError } from "./api";
-import { clearToken, getToken, setToken } from "./secure-storage";
+import { queryClient } from "./query-client";
+import {
+  clearToken,
+  getServerUrl,
+  getToken,
+  setServerUrl,
+  setToken,
+} from "./secure-storage";
+import { normalizeServerUrl, useServerUrlStore } from "./server-url-store";
 import { invalidateSessionEpoch } from "./session-epoch";
 import { useWorkspaceStore } from "./workspace-store";
+
+export interface ConnectWithQRParams {
+  apiUrl: string;
+  code: string;
+  workspaceSlug?: string | null;
+}
 
 interface AuthState {
   user: User | null;
@@ -22,6 +36,9 @@ interface AuthState {
   initialize: () => Promise<void>;
   sendCode: (email: string) => Promise<void>;
   verifyCode: (email: string, code: string) => Promise<User>;
+  connectWithQR: (
+    params: ConnectWithQRParams,
+  ) => Promise<{ user: User; targetSlug: string | null }>;
   logout: () => Promise<void>;
   /** Overwrite the in-memory user — call after PATCH /api/me so name/avatar
    *  edits land without a refetch. Server response is the source of truth. */
@@ -33,6 +50,13 @@ export const useAuthStore = create<AuthState>((set) => ({
   isLoading: true,
 
   initialize: async () => {
+    // Restore any QR-configured server URL first so the initial getMe() probe
+    // talks to the right backend.
+    const savedServerUrl = await getServerUrl();
+    if (savedServerUrl) {
+      useServerUrlStore.getState().setCustomUrl(savedServerUrl);
+    }
+
     // Restore the persisted workspace slug alongside the auth token so the
     // entry redirect (app/index.tsx) can route directly to the last-used
     // workspace without flashing /select-workspace.
@@ -76,6 +100,44 @@ export const useAuthStore = create<AuthState>((set) => ({
     api.setToken(token);
     set({ user });
     return user;
+  },
+
+  connectWithQR: async ({ apiUrl, code, workspaceSlug }) => {
+    const normalizedUrl = normalizeServerUrl(apiUrl);
+    if (!normalizedUrl) {
+      throw new ApiError("Invalid server URL", 400);
+    }
+
+    // Exchange against the target server first so a failed or expired scan
+    // never clobbers the existing server URL or session.
+    const { token, user } = await api.exchangeMobileQR(normalizedUrl, code);
+
+    invalidateSessionEpoch();
+    await setServerUrl(normalizedUrl);
+    useServerUrlStore.getState().setCustomUrl(normalizedUrl);
+    await setToken(token);
+    api.setToken(token);
+    queryClient.clear();
+
+    let targetSlug: string | null = null;
+    try {
+      const workspaces = await api.listWorkspaces();
+      const preferred = workspaceSlug
+        ? workspaces.find((ws) => ws.slug === workspaceSlug)
+        : undefined;
+      const picked = preferred ?? (workspaces.length === 1 ? workspaces[0] : undefined);
+      if (picked) {
+        await useWorkspaceStore.getState().setCurrentWorkspace(picked.id, picked.slug);
+        targetSlug = picked.slug;
+      } else {
+        await useWorkspaceStore.getState().clear();
+      }
+    } catch {
+      await useWorkspaceStore.getState().clear();
+    }
+
+    set({ user, isLoading: false });
+    return { user, targetSlug };
   },
 
   logout: async () => {

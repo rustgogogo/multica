@@ -237,7 +237,8 @@
     "mode": "Mode",
     "appearance_settings": "Appearance settings",
     "language": "Language",
-    "shortcuts": "Keyboard shortcuts"
+    "shortcuts": "Keyboard shortcuts",
+    "connect_mobile": "Connect mobile app"
   },
   "collection": {
     "filter": "Filter",

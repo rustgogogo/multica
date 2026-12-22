@@ -85,5 +85,10 @@
     "system": "系統",
     "system_notifications": "系統通知",
     "chat_replies": "包含聊天回覆"
+  },
+  "server": {
+    "title": "伺服器",
+    "scan_qr": "掃碼切換伺服器或帳號",
+    "not_configured": "未設定"
   }
 }

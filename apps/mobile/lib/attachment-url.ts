@@ -24,7 +24,7 @@
  *                             base before joining).
  */
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "";
+import { getActiveServerUrl } from "@/data/server-url-store";
 
 export function resolveAttachmentUrlWithBase(
   rawUrl: string | null | undefined,
@@ -39,5 +39,5 @@ export function resolveAttachmentUrlWithBase(
 export function resolveAttachmentUrl(
   rawUrl: string | null | undefined,
 ): string | null {
-  return resolveAttachmentUrlWithBase(rawUrl, API_URL);
+  return resolveAttachmentUrlWithBase(rawUrl, getActiveServerUrl());
 }
