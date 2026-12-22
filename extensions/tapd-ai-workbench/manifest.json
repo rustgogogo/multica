@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "TAPD → Multica AI Workbench",
+  "version": "0.1.0",
+  "description": "Adds an \"打开AI工作台\" button to TAPD story and bug pages that opens the imported issue in the Multica desktop app.",
+  "content_scripts": [
+    {
+      "matches": ["https://www.tapd.cn/*"],
+      "js": ["tapd-item.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

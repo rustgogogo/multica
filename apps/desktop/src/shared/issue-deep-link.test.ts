@@ -88,3 +88,30 @@ describe("parseIssueDeepLink for chats", () => {
     expect(parseIssueDeepLink(url, "https://tasks.example")).toBeNull();
   });
 });
+
+describe("TAPD deep links", () => {
+  const appUrl = "https://tasks.example";
+  it("names a TAPD story or bug by its long id", () => {
+    expect(parseIssueDeepLink("multica://open/tapd?kind=story&id=1100000001000000123", appUrl)).toEqual({
+      kind: "tapd",
+      source: "tapd_story",
+      externalId: "1100000001000000123",
+    });
+    expect(parseIssueDeepLink("multica://open/tapd?kind=bug&id=42", appUrl)).toEqual({
+      kind: "tapd",
+      source: "tapd_bug",
+      externalId: "42",
+    });
+  });
+
+  it("rejects unknown kinds and non-numeric ids", () => {
+    for (const link of [
+      "multica://open/tapd?kind=task&id=1",
+      "multica://open/tapd?kind=story&id=abc",
+      "multica://open/tapd?kind=story",
+      "multica://open/tapd?kind=story&id=1%2F..%2Fx",
+    ]) {
+      expect(parseIssueDeepLink(link, appUrl)).toBeNull();
+    }
+  });
+});

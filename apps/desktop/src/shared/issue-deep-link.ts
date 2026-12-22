@@ -8,7 +8,28 @@ import { parseWorkspaceSlug } from "./workspace-window";
  */
 export type IssueDeepLink =
   | { kind: "issue" | "chat"; workspaceSlug: string; path: string }
+  | { kind: "tapd"; source: "tapd_story" | "tapd_bug"; externalId: string }
   | { kind: "other-instance" };
+
+const TAPD_ID_PATTERN = /^\d{1,32}$/;
+
+/**
+ * `multica://open/tapd?kind=story|bug&id=<TAPD long id>`, sent by the TAPD
+ * browser extension. It names a TAPD item, not a Multica address, so the
+ * renderer looks the imported issue up before opening it.
+ */
+export function parseTapdDeepLink(value: string): IssueDeepLink | null {
+  try {
+    const link = new URL(value);
+    if (link.protocol !== "multica:" || link.host !== "open" || link.pathname !== "/tapd") return null;
+    const kind = link.searchParams.get("kind");
+    const id = link.searchParams.get("id") ?? "";
+    if ((kind !== "story" && kind !== "bug") || !TAPD_ID_PATTERN.test(id)) return null;
+    return { kind: "tapd", source: kind === "bug" ? "tapd_bug" : "tapd_story", externalId: id };
+  } catch {
+    return null;
+  }
+}
 
 const CHAT_SESSION_PATTERN = /^[0-9A-Za-z][0-9A-Za-z-]{0,63}$/;
 
@@ -20,6 +41,7 @@ export function parseIssueDeepLink(
   try {
     const link = new URL(value);
     if (link.protocol !== "multica:" || link.host !== "open") return null;
+    if (link.pathname === "/tapd") return parseTapdDeepLink(value);
     const kind = link.pathname === "/issue" ? "issue" : link.pathname === "/chat" ? "chat" : null;
     if (!kind) return null;
     const url = new URL(link.searchParams.get("url") ?? "");
