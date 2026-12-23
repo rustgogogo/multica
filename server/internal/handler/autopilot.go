@@ -475,6 +475,7 @@ func (h *Handler) ListAutopilots(w http.ResponseWriter, r *http.Request) {
 		Status:      statusFilter,
 	})
 	if err != nil {
+		slog.Error("failed to list autopilots", "workspace_id", workspaceID, "error", err)
 		writeError(w, http.StatusInternalServerError, "failed to list autopilots")
 		return
 	}

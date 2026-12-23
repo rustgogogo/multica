@@ -847,7 +847,6 @@ func (q *Queries) GetAutopilot(ctx context.Context, id pgtype.UUID) (Autopilot, 
 		&i.ProjectID,
 		&i.PauseReason,
 		&i.TargetChatSessionID,
-		&i.TargetChatSessionID,
 		&i.SystemType,
 	)
 	return i, err
@@ -1967,6 +1966,7 @@ func (q *Queries) ListAutopilots(ctx context.Context, arg ListAutopilotsParams) 
 			&i.Autopilot.ProjectID,
 			&i.Autopilot.PauseReason,
 			&i.Autopilot.TargetChatSessionID,
+			&i.Autopilot.SystemType,
 			&i.TriggerKinds,
 			&i.NextRunAt,
 			&i.LastRunStatus,
@@ -2090,6 +2090,7 @@ func (q *Queries) LockAutopilotForUpdate(ctx context.Context, arg LockAutopilotF
 		&i.ProjectID,
 		&i.PauseReason,
 		&i.TargetChatSessionID,
+		&i.SystemType,
 	)
 	return i, err
 }
