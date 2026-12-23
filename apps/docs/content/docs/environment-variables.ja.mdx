@@ -63,6 +63,8 @@ primary とレプリカの接続上限は独立しています。全 API プロ�
 | `MULTICA_DATA_KEY_RELOAD_INTERVAL` | `1h` | `data_encryption_key` テーブルから新しい鍵をポーリングする間隔（Go duration、最小 `1m`） |
 | `MULTICA_AGENT_SECRET_WRITE_MODE` | `sealed` | `sealed` または `plaintext`。`plaintext` でも暗号化済みの値は読み取れ、ロールバック時の書き込みモードとして使用します |
 | `MULTICA_ALLOW_PROCESS_DUMP` | `false` | `true` にすると Linux 起動時のプロセス強化（コアダンプ無効化と non-dumpable 設定）を無効にします。デバッグ専用です |
+| `MULTICA_TAILSCALE_SECRET_KEY` | 空 | base64 エンコードの 32 バイト暗号化鍵。ユーザーごとの Tailscale auth key を暗号化します。未設定の場合、Tailscale key 管理エンドポイント（`/api/me/tailscale-key`）は `503` を返し、モバイルアプリに Tailscale オプションは表示されません。AES-256-GCM でユーザー ID を追加認証データとして使用します（`openssl rand -base64 32`） |
+| `MULTICA_TAILSCALE_STATE_DIR` | `/app/data/tsnet` | 組み込み tsnet ノードの状態ディレクトリ。再起動後も保持され、毎回の再認証を不要にします |
 
 KMS ラップ済みデータ鍵の追加、ローテーション、ロールアウト、ロールバック手順（`./agent_secrets encrypt|reencrypt|decrypt|status`）はリポジトリの `docs/agent-secret-encryption.md` に記載されています。
 
@@ -237,8 +239,8 @@ collab インスタンスは必ず 1 つだけ動かしてください（開い�
 | Telegram | `MULTICA_TELEGRAM_TOOL_PROGRESS` | ストリーミング返信に表示するツールのステップ。`auto`（既定。DM では詳細、グループでは作業の種類のみ）、`off`、`summary`、`detail`（**ツールの詳細を制限** がオンのエージェントではツールの引数を表示しません） |
 | セルフホスト Git | `MULTICA_VCS_INTEGRATION_ENABLED` | Forgejo/Gitea/GitLab 連携のスイッチ。compose ではデフォルトで有効 |
 | セルフホスト Git | `MULTICA_VCS_SECRET_KEY` | base64 エンコードされた 32 バイトの暗号化キー（`openssl rand -base64 32`）。未設定の場合、この機能全体が利用できません |
-| TAPD | `MULTICA_TAPD_SECRET_KEY` | TAPD アクセストークンを暗号化する base64 エンコードされた 32 バイトのキー。未設定の場合、TAPD 連携は利用できません |
-| キーローテーション | `MULTICA_<NAME>_SECRET_KEY_PREVIOUS` | `MULTICA_<NAME>_SECRET_KEY`（`LARK`、`SLACK`、`DINGTALK`、`WECOM`、`WEIXIN`、`TELEGRAM`、`VCS`、`TAPD`）を無停止でローテーションするための旧 32 バイト base64 キー（任意）。サーバーは現在のキーで暗号化し、新旧どちらのキーの暗号文も復号できます |
+| TAPD | `MULTICA_TAPD_SECRET_KEY` | 任意: TAPD アクセストークンを暗号化する base64 エンコードされた 32 バイトのキー。未設定の場合は `JWT_SECRET` から派生したキーを使用 |
+| キーローテーション | `MULTICA_<NAME>_SECRET_KEY_PREVIOUS` | `MULTICA_<NAME>_SECRET_KEY`（`LARK`、`SLACK`、`DINGTALK`、`WECOM`、`WEIXIN`、`TELEGRAM`、`VCS`、`TAPD`、`TAILSCALE`）を無停止でローテーションするための旧 32 バイト base64 キー（任意）。サーバーは現在のキーで暗号化し、新旧どちらのキーの暗号文も復号できます |
 | テーマストア | `MULTICA_THEME_REGISTRY_URL` | 公式レジストリの fork など、別のレジストリの `index.json`。[テーマと外観](/themes#セルフホスト)を参照 |
 
 既存の接続を壊さずに連携キーをローテーションするには、新しいキーを `MULTICA_<NAME>_SECRET_KEY`、古いキーを `MULTICA_<NAME>_SECRET_KEY_PREVIOUS` に設定してデプロイし、`server/cmd/rekey_secrets` で既存データを再暗号化（手順は `server/cmd/rekey_secrets/README.md`）した後、検証実行が終了コード 0 になってから `*_PREVIOUS` を削除してください。

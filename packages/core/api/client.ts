@@ -37,7 +37,7 @@ import { WorkspaceWakeupPageSchema, IssueWakeupSchema, IssueWakeupSummaryRowSche
 import { archivedInboxQuery, type ArchivedInboxFilters } from "../inbox/filters";
 import type { ArchivedInboxPage, ArchivedInboxFacets } from "../types/inbox";
 import { parseQoderConnection, parseQoderCatalog, type QoderInput } from "../runtimes/qoder-schema";
-import { parseTapdIntegration, parseTapdWorkspaces, parseTapdWorkspaceLink, parseTapdWorkspaceOptions } from "../tapd/schema";
+import { parseTapdIntegration, parseTapdWorkspaces, parseTapdWorkspaceLink, parseTapdWorkspaceOptions, parseTapdPullStoryBugsResult } from "../tapd/schema";
 import { parseIssueLinks, type IssueLinkInput } from "../issues/link-schema";
 import { configStore } from "../config";
 import type {
@@ -335,6 +335,7 @@ import type {
   CreateCommentSubIssueManualRequest,
   CreateCommentSubIssueAgentRequest,
   CreateCommentSubIssueRequest,
+  TailscaleKeyResponse,
 } from "../types";
 import type { OnboardingCompletionPath } from "../onboarding/types";
 import type {
@@ -1743,6 +1744,21 @@ export class ApiClient {
     });
   }
 
+  async getMyTailscaleKey(): Promise<TailscaleKeyResponse> {
+    return this.fetch<TailscaleKeyResponse>("/api/me/tailscale-key");
+  }
+
+  async putMyTailscaleKey(authKey: string): Promise<TailscaleKeyResponse> {
+    return this.fetch<TailscaleKeyResponse>("/api/me/tailscale-key", {
+      method: "PUT",
+      body: JSON.stringify({ auth_key: authKey }),
+    });
+  }
+
+  async deleteMyTailscaleKey(): Promise<void> {
+    await this.fetch<void>("/api/me/tailscale-key", { method: "DELETE" });
+  }
+
   async getMyGitHubConnectURL(options?: { desktop?: boolean }): Promise<GitHubConnectResponse> {
     const query = options?.desktop ? "?desktop=1" : "";
     const raw = await this.fetch<unknown>(`/api/me/github/connect${query}`);
@@ -2772,6 +2788,12 @@ export class ApiClient {
     return parseWithFallback(raw, AutopilotRunSchema, FALLBACK_AUTOPILOT_RUN, {
       endpoint: "POST /api/workspaces/:id/tapd-sync",
     });
+  }
+  async pullTapdStoryBugs(issueId: string) {
+    const raw = await this.fetch<unknown>(`/api/issues/${encodeURIComponent(issueId)}/tapd-bugs/pull`, {
+      method: "POST",
+    });
+    return parseTapdPullStoryBugsResult(raw);
   }
 
   async listRuntimes(

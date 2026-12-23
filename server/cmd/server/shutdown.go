@@ -56,6 +56,10 @@ type shutdownSequence struct {
 	// outbound replies, now that no supervisor is delivering inbound events.
 	DrainChannelRouter func()
 
+	// StopTsnet closes all embedded Tailscale (tsnet) nodes so their
+	// tailnet listeners stop accepting traffic before the process exits.
+	StopTsnet func()
+
 	StopMetricsServer func()
 	StopProfiling     func()
 }
@@ -73,6 +77,7 @@ func (s shutdownSequence) run() {
 		s.JoinTelegram,
 		s.JoinChannelSupervisor,
 		s.DrainChannelRouter,
+		s.StopTsnet,
 		s.StopMetricsServer,
 		s.StopProfiling,
 	} {

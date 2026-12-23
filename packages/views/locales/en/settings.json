@@ -691,6 +691,7 @@
       "issue": "Issue",
       "notifications": "Notifications",
       "tokens": "API tokens",
+      "tailscale": "Tailscale",
       "general": "General",
       "github": "GitHub",
       "labs": "Labs",
@@ -2578,8 +2579,6 @@
   "tapd": {
     "description": "Import TAPD stories and bugs into projects as issues.",
     "load_failed": "TAPD settings couldn't be loaded",
-    "not_enabled_title": "TAPD integration is not enabled on this server",
-    "not_enabled_description": "Ask the server operator to set",
     "token_title": "Access token",
     "token_hint": "Enter a TAPD Open API access token. Multica sends it as a Bearer token.",
     "configured_hint": "An access token is saved.",
@@ -2632,5 +2631,29 @@
     "stop_sync": "Stop",
     "toast_stopping": "Stopping the sync...",
     "toast_stop_failed": "Couldn't stop the sync."
+  },
+  "tailscale": {
+    "description": "Configure a Tailscale auth key so the server can start an embedded Tailscale node for your account. Once connected, you can reach the server from mobile devices over the private tailnet at the assigned IP.",
+    "status": "Status",
+    "status_description": "Whether a Tailscale auth key is configured for your account.",
+    "configured": "Configured",
+    "not_configured": "Not configured",
+    "assigned_ip": "Tailscale IP",
+    "assigned_ip_description": "The server's embedded Tailscale node address for your account. Use this IP on mobile devices connected to the same tailnet.",
+    "no_ip": "Not assigned",
+    "auth_key_label": "Auth key",
+    "auth_key_description": "A Tailscale auth key (tskey-auth-...). Encrypted at rest with AES-256-GCM bound to your user ID.",
+    "save": "Save",
+    "saved": "Tailscale key saved",
+    "save_error": "Failed to save Tailscale key",
+    "fetch_key": "Show current key",
+    "fetch_error": "Failed to load Tailscale key",
+    "delete": "Delete",
+    "deleted": "Tailscale key deleted",
+    "delete_error": "Failed to delete Tailscale key",
+    "delete_confirm_title": "Delete Tailscale key?",
+    "delete_confirm_description": "This removes the Tailscale auth key and stops the embedded node. You will need to re-enter it to reconnect over Tailscale.",
+    "cancel": "Cancel",
+    "disabled": "Tailscale is not enabled on this server"
   }
 }

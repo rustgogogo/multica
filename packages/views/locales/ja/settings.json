@@ -685,6 +685,7 @@
       "issue": "タスク",
       "notifications": "通知",
       "tokens": "API トークン",
+      "tailscale": "Tailscale",
       "general": "一般",
       "github": "GitHub",
       "labs": "ラボ",
@@ -2556,8 +2557,6 @@
   "tapd": {
     "description": "TAPD のストーリーとバグをタスクとしてプロジェクトに取り込みます。",
     "load_failed": "TAPD 設定を読み込めませんでした",
-    "not_enabled_title": "このサーバーでは TAPD 連携が有効になっていません",
-    "not_enabled_description": "サーバー管理者に次の設定を依頼してください:",
     "token_title": "アクセストークン",
     "token_hint": "TAPD Open API のアクセストークンを入力してください。Multica は Bearer トークンとして送信します。",
     "configured_hint": "アクセストークンは保存済みです。",
@@ -2610,5 +2609,29 @@
     "stop_sync": "停止",
     "toast_stopping": "同期を停止しています…",
     "toast_stop_failed": "同期を停止できませんでした。"
+  },
+  "tailscale": {
+    "description": "Tailscale auth key を設定すると、サーバーがアカウント用の組み込み Tailscale ノードを起動します。接続後、割り当てられた IP を使ってモバイル端末からサーバーにアクセスできます。",
+    "status": "ステータス",
+    "status_description": "アカウントに Tailscale auth key が設定されているか。",
+    "configured": "設定済み",
+    "not_configured": "未設定",
+    "assigned_ip": "Tailscale IP",
+    "assigned_ip_description": "アカウント用のサーバーの組み込み Tailscale ノードのアドレス。同じ tailnet に接続されたモバイル端末でこの IP を使用します。",
+    "no_ip": "未割り当て",
+    "auth_key_label": "Auth key",
+    "auth_key_description": "Tailscale auth key（tskey-auth-...）。AES-256-GCM でユーザー ID に紐付けて暗号化保存されます。",
+    "save": "保存",
+    "saved": "Tailscale key を保存しました",
+    "save_error": "Tailscale key の保存に失敗しました",
+    "fetch_key": "現在の key を表示",
+    "fetch_error": "Tailscale key の読み込みに失敗しました",
+    "delete": "削除",
+    "deleted": "Tailscale key を削除しました",
+    "delete_error": "Tailscale key の削除に失敗しました",
+    "delete_confirm_title": "Tailscale key を削除しますか？",
+    "delete_confirm_description": "Tailscale auth key が削除され、組み込みノードが停止します。Tailscale 経由で再接続するには再度入力が必要です。",
+    "cancel": "キャンセル",
+    "disabled": "このサーバーでは Tailscale が有効になっていません"
   }
 }

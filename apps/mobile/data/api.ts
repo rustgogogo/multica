@@ -56,6 +56,7 @@ import type {
   UpdateIssueRequest,
   UpdateMeRequest,
   UpdateProjectRequest,
+  TailscaleKeyResponse,
   User,
   Workspace,
   WorkspaceSubscriptionSummary,
@@ -455,6 +456,22 @@ class ApiClient {
       { method: "PATCH", body: JSON.stringify(data) },
       { endpoint: "updateMe" },
     );
+  }
+
+  // --- Tailscale key ---
+  async getMyTailscaleKey(): Promise<TailscaleKeyResponse> {
+    return this.fetch<TailscaleKeyResponse>("/api/me/tailscale-key");
+  }
+
+  async putMyTailscaleKey(authKey: string): Promise<TailscaleKeyResponse> {
+    return this.fetch<TailscaleKeyResponse>("/api/me/tailscale-key", {
+      method: "PUT",
+      body: JSON.stringify({ auth_key: authKey }),
+    });
+  }
+
+  async deleteMyTailscaleKey(): Promise<void> {
+    await this.fetch<void>("/api/me/tailscale-key", { method: "DELETE" });
   }
 
   // --- Notification preferences ---

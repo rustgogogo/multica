@@ -90,5 +90,25 @@
     "title": "Server",
     "scan_qr": "Scan QR code to switch server",
     "not_configured": "Not configured"
+  },
+  "tailscale": {
+    "title": "Tailscale",
+    "configured": "Key configured",
+    "not_configured": "Not configured",
+    "assigned_ip": "Server Tailscale IP",
+    "no_ip": "Not assigned yet",
+    "auth_key": "Tailscale auth key",
+    "auth_key_placeholder": "tskey-auth-...",
+    "save": "Save key",
+    "delete": "Remove key",
+    "fetch_key": "Show current key",
+    "delete_confirm_title": "Remove Tailscale key?",
+    "delete_confirm_message": "The server's embedded Tailscale node will stop. You'll need to re-enter the key to reconnect.",
+    "help": "Enter a Tailscale auth key so the server starts an embedded node. Once an IP is assigned, switch the server URL to it to route traffic over the Tailnet.",
+    "switch_to_tailscale": "Switch to Tailscale address",
+    "switch_to_tailscale_message": "Set the server URL to the server's Tailscale IP to route traffic over the Tailnet.",
+    "use_assigned_ip": "Use {ip}",
+    "save_failed": "Failed to save Tailscale key.",
+    "delete_failed": "Failed to remove Tailscale key."
   }
 }

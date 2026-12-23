@@ -685,6 +685,7 @@
       "issue": "任務",
       "notifications": "通知",
       "tokens": "API Token",
+      "tailscale": "Tailscale",
       "general": "常規",
       "github": "GitHub",
       "labs": "實驗室",
@@ -2556,8 +2557,6 @@
   "tapd": {
     "description": "將 TAPD 的需求和缺陷作為任務匯入到專案中。",
     "load_failed": "無法載入 TAPD 設定",
-    "not_enabled_title": "此伺服器未啟用 TAPD 整合",
-    "not_enabled_description": "請聯絡伺服器管理員設定",
     "token_title": "存取權杖",
     "token_hint": "填寫 TAPD 開放平台的 access_token，Multica 以 Bearer 權杖方式呼叫 TAPD。",
     "configured_hint": "已儲存存取權杖。",
@@ -2610,5 +2609,29 @@
     "stop_sync": "停止",
     "toast_stopping": "正在停止同步…",
     "toast_stop_failed": "停止同步失敗。"
+  },
+  "tailscale": {
+    "description": "設定 Tailscale auth key，伺服器會為您的帳戶啟動內嵌的 Tailscale 節點。連接後，您可以透過分配的內網 IP 從行動裝置存取伺服器。",
+    "status": "狀態",
+    "status_description": "您的帳戶是否已設定 Tailscale auth key。",
+    "configured": "已設定",
+    "not_configured": "未設定",
+    "assigned_ip": "Tailscale IP",
+    "assigned_ip_description": "伺服器為您的帳戶啟動的內嵌 Tailscale 節點位址。在連接到同一 tailnet 的行動裝置上使用此 IP。",
+    "no_ip": "未分配",
+    "auth_key_label": "Auth key",
+    "auth_key_description": "Tailscale auth key（tskey-auth-...）。使用 AES-256-GCM 加密儲存，綁定您的使用者 ID。",
+    "save": "儲存",
+    "saved": "Tailscale key 已儲存",
+    "save_error": "儲存 Tailscale key 失敗",
+    "fetch_key": "顯示目前 key",
+    "fetch_error": "載入 Tailscale key 失敗",
+    "delete": "刪除",
+    "deleted": "Tailscale key 已刪除",
+    "delete_error": "刪除 Tailscale key 失敗",
+    "delete_confirm_title": "刪除 Tailscale key？",
+    "delete_confirm_description": "這將移除 Tailscale auth key 並停止內嵌節點。您需要重新輸入才能透過 Tailscale 連接。",
+    "cancel": "取消",
+    "disabled": "此伺服器未啟用 Tailscale"
   }
 }

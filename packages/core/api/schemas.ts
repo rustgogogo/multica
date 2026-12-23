@@ -3377,6 +3377,8 @@ export const UserSchema = z.object({
   star_prompt_shown_count: z.number().int().nonnegative().optional().catch(undefined),
   star_prompt_last_shown_at: z.string().nullable().optional().catch(undefined),
   star_prompt_starred_at: z.string().nullable().optional().catch(undefined),
+  tailscale_key_set: z.boolean().optional().catch(undefined),
+  tailscale_ips: z.array(z.string()).optional().catch(undefined),
   created_at: z.string().default(""),
   updated_at: z.string().default(""),
 }).loose();

@@ -495,6 +495,8 @@ export const UserSchema: z.ZodType<User> = z.object({
   language: z.string().nullable().default(null),
   profile_description: z.string().default(""),
   timezone: z.string().nullable().default(null),
+  tailscale_key_set: z.boolean().default(false),
+  tailscale_ips: z.array(z.string()).optional().catch(undefined),
   created_at: z.string().default(""),
   updated_at: z.string().default(""),
 }).loose();
@@ -512,6 +514,8 @@ export const EMPTY_USER: User = {
   language: null,
   profile_description: "",
   timezone: null,
+  tailscale_key_set: false,
+  tailscale_ips: undefined,
   created_at: "",
   updated_at: "",
 };

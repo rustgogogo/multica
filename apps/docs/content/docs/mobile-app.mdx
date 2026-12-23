@@ -101,6 +101,12 @@ Re-run the build command `pnpm ios:mobile:device:prod:release`. The iPhone must 
 Editing `.env.production` directly changes the production configuration of the current checkout. Keep personal values in the gitignored `.env.production.local`.
 </Callout>
 
+### Switching servers at runtime
+
+You can also switch the API address without rebuilding. In the app, go to **Settings → Server**, enter the API URL of the instance you want to connect to, and sign in again. This is useful for moving between Cloud and a self-hosted instance, or for reaching a private server over [Tailscale](https://tailscale.com).
+
+When the server has `MULTICA_TAILSCALE_SECRET_KEY` configured, **Settings → Server** also shows a **Tailscale** entry where you can store a Tailscale auth key. Install the Tailscale app on the iPhone first, connect to your tailnet, then paste the auth key into Multica and switch the API URL to the server's Tailscale IP (100.x.x.x) or MagicDNS hostname. The key is encrypted on the server with AES-256-GCM bound to your user ID and is never shared with other devices or agents.
+
 For mobile development, using the Simulator, or connecting to staging, see [`apps/mobile/README.md`](https://github.com/multica-ai/multica/blob/main/apps/mobile/README.md) in the repository.
 
 ## Next steps

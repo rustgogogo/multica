@@ -90,5 +90,25 @@
     "title": "伺服器",
     "scan_qr": "掃碼切換伺服器或帳號",
     "not_configured": "未設定"
+  },
+  "tailscale": {
+    "title": "Tailscale",
+    "configured": "已設定金鑰",
+    "not_configured": "未設定",
+    "assigned_ip": "伺服器 Tailscale IP",
+    "no_ip": "尚未分配",
+    "auth_key": "Tailscale 認證金鑰",
+    "auth_key_placeholder": "tskey-auth-...",
+    "save": "儲存金鑰",
+    "delete": "刪除金鑰",
+    "fetch_key": "顯示目前金鑰",
+    "delete_confirm_title": "刪除 Tailscale 金鑰？",
+    "delete_confirm_message": "伺服器的內嵌 Tailscale 節點將停止。需要重新輸入金鑰才能重新連線。",
+    "help": "輸入 Tailscale 認證金鑰，伺服器會啟動內嵌節點。分配 IP 後，切換伺服器位址即可透過 Tailnet 路由流量。",
+    "switch_to_tailscale": "切換到 Tailscale 位址",
+    "switch_to_tailscale_message": "將伺服器位址設為伺服器的 Tailscale IP，透過 Tailnet 路由流量。",
+    "use_assigned_ip": "使用 {ip}",
+    "save_failed": "儲存 Tailscale 金鑰失敗。",
+    "delete_failed": "刪除 Tailscale 金鑰失敗。"
   }
 }

@@ -691,6 +691,7 @@
       "issue": "Tarefa",
       "notifications": "Notificações",
       "tokens": "Tokens de API",
+      "tailscale": "Tailscale",
       "general": "Geral",
       "github": "GitHub",
       "labs": "Labs",
@@ -2578,8 +2579,6 @@
   "tapd": {
     "description": "Importe histórias e bugs do TAPD como tarefas em projetos.",
     "load_failed": "Não foi possível carregar as configurações do TAPD",
-    "not_enabled_title": "A integração com o TAPD não está ativada neste servidor",
-    "not_enabled_description": "Peça ao operador do servidor para definir",
     "token_title": "Token de acesso",
     "token_hint": "Informe um token de acesso da Open API do TAPD. O Multica o envia como token Bearer.",
     "configured_hint": "Há um token de acesso salvo.",
@@ -2632,5 +2631,29 @@
     "stop_sync": "Parar",
     "toast_stopping": "Parando a sincronização...",
     "toast_stop_failed": "Não foi possível parar a sincronização."
+  },
+  "tailscale": {
+    "description": "Configure uma chave de autenticação do Tailscale para que o servidor inicie um nó Tailscale integrado para sua conta. Uma vez conectado, você pode acessar o servidor de dispositivos móveis através do IP atribuído.",
+    "status": "Status",
+    "status_description": "Se uma chave de autenticação do Tailscale está configurada para sua conta.",
+    "configured": "Configurado",
+    "not_configured": "Não configurado",
+    "assigned_ip": "IP do Tailscale",
+    "assigned_ip_description": "O endereço do nó Tailscale integrado do servidor para sua conta. Use este IP em dispositivos móveis conectados ao mesmo tailnet.",
+    "no_ip": "Não atribuído",
+    "auth_key_label": "Chave de autenticação",
+    "auth_key_description": "Uma chave de autenticação do Tailscale (tskey-auth-...). Criptografada em repouso com AES-256-GCM vinculada ao seu ID de usuário.",
+    "save": "Salvar",
+    "saved": "Chave do Tailscale salva",
+    "save_error": "Falha ao salvar a chave do Tailscale",
+    "fetch_key": "Mostrar chave atual",
+    "fetch_error": "Falha ao carregar a chave do Tailscale",
+    "delete": "Excluir",
+    "deleted": "Chave do Tailscale excluída",
+    "delete_error": "Falha ao excluir a chave do Tailscale",
+    "delete_confirm_title": "Excluir chave do Tailscale?",
+    "delete_confirm_description": "Isso remove a chave de autenticação do Tailscale e interrompe o nó integrado. Você precisará reinseri-la para reconectar via Tailscale.",
+    "cancel": "Cancelar",
+    "disabled": "O Tailscale não está habilitado neste servidor"
   }
 }

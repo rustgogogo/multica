@@ -105,6 +105,8 @@ export default function SettingsPage() {
   const goProfile = () => router.push(`/${currentSlug}/more/settings/profile`);
   const goNotifications = () =>
     router.push(`/${currentSlug}/more/settings/notifications`);
+  const goTailscale = () =>
+    router.push(`/${currentSlug}/more/settings/tailscale`);
 
   return (
     <ScrollView
@@ -237,6 +239,20 @@ export default function SettingsPage() {
           }
           title={t("server.scan_qr")}
           subtitle={serverUrl || t("server.not_configured")}
+          chevronColor={mutedFg}
+        />
+        <Separator />
+        <NavRow
+          onPress={goTailscale}
+          leading={
+            <Ionicons name="shield-outline" size={20} color={mutedFg} />
+          }
+          title={t("tailscale.title")}
+          subtitle={
+            user?.tailscale_key_set
+              ? t("tailscale.configured")
+              : t("tailscale.not_configured")
+          }
           chevronColor={mutedFg}
         />
       </SectionGroup>

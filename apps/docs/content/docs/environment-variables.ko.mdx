@@ -63,6 +63,8 @@ primary와 복제본의 연결 한도는 서로 독립적입니다. 모든 API �
 | `MULTICA_DATA_KEY_RELOAD_INTERVAL` | `1h` | 새로 추가된 키를 확인하기 위해 `data_encryption_key` 테이블을 폴링하는 주기(Go duration, 최소 `1m`) |
 | `MULTICA_AGENT_SECRET_WRITE_MODE` | `sealed` | `sealed` 또는 `plaintext`. `plaintext`에서도 암호문은 계속 읽을 수 있으며 롤백용 쓰기 모드로 사용합니다 |
 | `MULTICA_ALLOW_PROCESS_DUMP` | `false` | `true`로 설정하면 Linux 시작 프로세스 강화(코어 덤프 비활성화 및 non-dumpable 표시)를 끕니다. 디버깅 전용 |
+| `MULTICA_TAILSCALE_SECRET_KEY` | 빈 | base64 인코딩된 32바이트 암호화 키로, 사용자별 Tailscale auth key를 암호화합니다. 설정하지 않으면 Tailscale key 관리 엔드포인트(`/api/me/tailscale-key`)가 `503`을 반환하고 모바일 앱에 Tailscale 옵션이 표시되지 않습니다. AES-256-GCM 암호화에 사용자 ID를 추가 인증 데이터로 사용합니다(`openssl rand -base64 32`) |
+| `MULTICA_TAILSCALE_STATE_DIR` | `/app/data/tsnet` | 내장 tsnet 노드 상태 디렉토리. 재시작 시 유지되어 매번 재인증하지 않아도 됩니다 |
 
 KMS로 래핑된 데이터 키 추가, 키 회전, 롤아웃 및 롤백 절차(`./agent_secrets encrypt|reencrypt|decrypt|status`)는 저장소의 `docs/agent-secret-encryption.md`에 정리되어 있습니다.
 
@@ -237,8 +239,8 @@ collab 인스턴스는 반드시 하나만 실행하세요(열려 있는 각 문
 | Telegram | `MULTICA_TELEGRAM_TOOL_PROGRESS` | 스트리밍 응답에 표시할 도구 단계. `auto`(기본값: 개인 채팅은 상세, 그룹은 작업 종류만), `off`, `summary`, `detail`(**도구 세부 정보 제한**이 켜진 에이전트는 도구 인자를 표시하지 않음) |
 | 자체 호스팅 Git | `MULTICA_VCS_INTEGRATION_ENABLED` | Forgejo/Gitea/GitLab 연동 스위치. compose에서는 기본 활성화 |
 | 자체 호스팅 Git | `MULTICA_VCS_SECRET_KEY` | base64로 인코딩한 32바이트 암호화 키(`openssl rand -base64 32`). 없으면 전체 기능을 사용할 수 없음 |
-| TAPD | `MULTICA_TAPD_SECRET_KEY` | TAPD 액세스 토큰을 암호화하는 base64로 인코딩한 32바이트 키. 없으면 TAPD 연동을 사용할 수 없음 |
-| 키 회전 | `MULTICA_<NAME>_SECRET_KEY_PREVIOUS` | `MULTICA_<NAME>_SECRET_KEY`(`LARK`, `SLACK`, `DINGTALK`, `WECOM`, `WEIXIN`, `TELEGRAM`, `VCS`, `TAPD`)의 무중단 회전을 위한 이전 32바이트 base64 키(선택). 서버는 현재 키로 암호화하고 이전·현재 키로 암호화된 값을 모두 복호화합니다 |
+| TAPD | `MULTICA_TAPD_SECRET_KEY` | 선택: TAPD 액세스 토큰을 암호화하는 base64로 인코딩한 32바이트 키. 설정하지 않으면 `JWT_SECRET`에서 파생한 키 사용 |
+| 키 회전 | `MULTICA_<NAME>_SECRET_KEY_PREVIOUS` | `MULTICA_<NAME>_SECRET_KEY`(`LARK`, `SLACK`, `DINGTALK`, `WECOM`, `WEIXIN`, `TELEGRAM`, `VCS`, `TAPD`, `TAILSCALE`)의 무중단 회전을 위한 이전 32바이트 base64 키(선택). 서버는 현재 키로 암호화하고 이전·현재 키로 암호화된 값을 모두 복호화합니다 |
 | 테마 스토어 | `MULTICA_THEME_REGISTRY_URL` | 공식 레지스트리의 fork 등 다른 레지스트리의 `index.json`. [테마와 모양](/themes#셀프-호스팅)을 참고하세요 |
 
 저장된 연결을 끊지 않고 연동 키를 회전하려면 새 키를 `MULTICA_<NAME>_SECRET_KEY`에, 기존 키를 `MULTICA_<NAME>_SECRET_KEY_PREVIOUS`에 넣어 배포한 뒤 `server/cmd/rekey_secrets`로 기존 행을 재암호화(`server/cmd/rekey_secrets/README.md` 참고)하고, 검증 실행이 0으로 종료된 다음 `*_PREVIOUS`를 제거하세요.

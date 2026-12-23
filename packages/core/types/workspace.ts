@@ -104,6 +104,10 @@ export interface User {
   star_prompt_shown_count?: number;
   star_prompt_last_shown_at?: string | null;
   star_prompt_starred_at?: string | null;
+  /** True when the user has a Tailscale auth key configured. */
+  tailscale_key_set?: boolean;
+  /** Tailscale IPs (100.x.x.x) when the user's embedded tsnet node is running. */
+  tailscale_ips?: string[];
   created_at: string;
   updated_at: string;
 }

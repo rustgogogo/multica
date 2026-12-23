@@ -703,6 +703,7 @@
       "issue": "Задачи",
       "notifications": "Уведомления",
       "tokens": "API-токены",
+      "tailscale": "Tailscale",
       "general": "Общие",
       "github": "GitHub",
       "labs": "Лаборатория",
@@ -2622,8 +2623,6 @@
   "tapd": {
     "description": "Импортируйте истории и баги TAPD в проекты как задачи.",
     "load_failed": "Не удалось загрузить настройки TAPD",
-    "not_enabled_title": "Интеграция с TAPD не включена на этом сервере",
-    "not_enabled_description": "Попросите администратора сервера задать",
     "token_title": "Токен доступа",
     "token_hint": "Укажите токен доступа TAPD Open API. Multica передаёт его как Bearer-токен.",
     "configured_hint": "Токен доступа сохранён.",
@@ -2676,5 +2675,29 @@
     "stop_sync": "Остановить",
     "toast_stopping": "Остановка синхронизации…",
     "toast_stop_failed": "Не удалось остановить синхронизацию."
+  },
+  "tailscale": {
+    "description": "Настройте ключ аутентификации Tailscale, чтобы сервер запустил встроенный узел Tailscale для вашей учётной записи. После подключения вы можете получить доступ к серверу с мобильных устройств по назначенному IP.",
+    "status": "Статус",
+    "status_description": "Настроен ли ключ аутентификации Tailscale для вашей учётной записи.",
+    "configured": "Настроен",
+    "not_configured": "Не настроен",
+    "assigned_ip": "IP Tailscale",
+    "assigned_ip_description": "Адрес встроенного узла Tailscale сервера для вашей учётной записи. Используйте этот IP на мобильных устройствах, подключённых к тому же tailnet.",
+    "no_ip": "Не назначен",
+    "auth_key_label": "Ключ аутентификации",
+    "auth_key_description": "Ключ аутентификации Tailscale (tskey-auth-...). Шифруется при хранении с помощью AES-256-GCM, привязанного к вашему ID пользователя.",
+    "save": "Сохранить",
+    "saved": "Ключ Tailscale сохранён",
+    "save_error": "Не удалось сохранить ключ Tailscale",
+    "fetch_key": "Показать текущий ключ",
+    "fetch_error": "Не удалось загрузить ключ Tailscale",
+    "delete": "Удалить",
+    "deleted": "Ключ Tailscale удалён",
+    "delete_error": "Не удалось удалить ключ Tailscale",
+    "delete_confirm_title": "Удалить ключ Tailscale?",
+    "delete_confirm_description": "Это удалит ключ аутентификации Tailscale и остановит встроенный узел. Для повторного подключения через Tailscale потребуется ввести его заново.",
+    "cancel": "Отмена",
+    "disabled": "Tailscale не включён на этом сервере"
   }
 }

@@ -63,6 +63,8 @@ MULTICA_PUBLIC_URL=https://api.multica.example.com
 | `MULTICA_DATA_KEY_RELOAD_INTERVAL` | `1h` | 輪詢 `data_encryption_key` 表以載入新增金鑰的 Go 時長（最小 `1m`） |
 | `MULTICA_AGENT_SECRET_WRITE_MODE` | `sealed` | `sealed` 或 `plaintext`；`plaintext` 仍可讀取密文，用於回滾時的寫入模式 |
 | `MULTICA_ALLOW_PROCESS_DUMP` | `false` | 設為 `true` 可關閉 Linux 啟動程序加固（禁用 core dump 並將程序標記為不可轉儲）；僅限除錯使用 |
+| `MULTICA_TAILSCALE_SECRET_KEY` | 空 | base64 編碼的 32 位元組加密金鑰，用於加密使用者的 Tailscale auth key；未設定時 Tailscale key 管理端點（`/api/me/tailscale-key`）回傳 `503`，行動端不顯示 Tailscale 選項。使用 AES-256-GCM 加密，以使用者 ID 作為附加認證資料（`openssl rand -base64 32`） |
+| `MULTICA_TAILSCALE_STATE_DIR` | `/app/data/tsnet` | 內嵌 tsnet 節點狀態目錄。跨重啟持久化，避免每次啟動都重新認證 |
 
 新增 KMS 封裝的資料金鑰、輪換、上線與回滾步驟（`./agent_secrets encrypt|reencrypt|decrypt|status`）見倉庫中的 `docs/agent-secret-encryption.md`。
 
@@ -233,8 +235,8 @@ collab 只能執行單一執行個體：每份開啟的文件狀態都存放在�
 | Telegram | `MULTICA_TELEGRAM_TOOL_PROGRESS` | 流式回覆中展示的工具步驟：`auto`（預設，私聊顯示細節，群聊只顯示工作型別）、`off`、`summary` 或 `detail`（開啟 **限制查看工具詳情** 的 AI 代理仍不顯示工具引數） |
 | 自託管 Git | `MULTICA_VCS_INTEGRATION_ENABLED` | Forgejo/Gitea/GitLab 整合開關，compose 預設開啟 |
 | 自託管 Git | `MULTICA_VCS_SECRET_KEY` | base64 編碼的 32 位元組加密金鑰（`openssl rand -base64 32`）；未配置時該功能整體不可用 |
-| TAPD | `MULTICA_TAPD_SECRET_KEY` | base64 編碼的 32 位元組加密金鑰，用於加密 TAPD 存取權杖；未配置時 TAPD 整合不可用 |
-| 金鑰輪換 | `MULTICA_<NAME>_SECRET_KEY_PREVIOUS` | 可選的舊版 base64 編碼 32 位元組金鑰，用於不停機輪換 `MULTICA_<NAME>_SECRET_KEY`（支援 `LARK`、`SLACK`、`DINGTALK`、`WECOM`、`WEIXIN`、`TELEGRAM`、`VCS`、`TAPD`）。服務端使用新金鑰加密，並同時解密新舊兩把金鑰的密文 |
+| TAPD | `MULTICA_TAPD_SECRET_KEY` | 選填：base64 編碼的 32 位元組加密金鑰，用於加密 TAPD 存取權杖；未設定時使用從 `JWT_SECRET` 衍生的金鑰 |
+| 金鑰輪換 | `MULTICA_<NAME>_SECRET_KEY_PREVIOUS` | 可選的舊版 base64 編碼 32 位元組金鑰，用於不停機輪換 `MULTICA_<NAME>_SECRET_KEY`（支援 `LARK`、`SLACK`、`DINGTALK`、`WECOM`、`WEIXIN`、`TELEGRAM`、`VCS`、`TAPD`、`TAILSCALE`）。服務端使用新金鑰加密，並同時解密新舊兩把金鑰的密文 |
 | 主題商店 | `MULTICA_THEME_REGISTRY_URL` | 改用其他倉庫的 `index.json`，例如官方倉庫的 fork；見 [主題與外觀](/themes#自託管) |
 
 如需在不中斷已有連線的情況下輪換整合金鑰，先將新金鑰寫入 `MULTICA_<NAME>_SECRET_KEY`、舊金鑰寫入 `MULTICA_<NAME>_SECRET_KEY_PREVIOUS` 並部署，隨後執行 `server/cmd/rekey_secrets` 重新加密存量資料（步驟見 `server/cmd/rekey_secrets/README.md`），待校驗命令以退出碼 0 完成後再移除 `*_PREVIOUS`。

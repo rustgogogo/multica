@@ -2355,6 +2355,7 @@ type User struct {
 	GithubLogin           pgtype.Text        `json:"github_login"`
 	GitName               pgtype.Text        `json:"git_name"`
 	GitEmail              pgtype.Text        `json:"git_email"`
+	TailscaleKeyEncrypted []byte             `json:"tailscale_key_encrypted"`
 }
 
 type UserComposioConnection struct {

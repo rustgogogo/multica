@@ -691,6 +691,7 @@
       "issue": "Tâche",
       "notifications": "Notifications",
       "tokens": "Jetons d'API",
+      "tailscale": "Tailscale",
       "general": "Général",
       "github": "GitHub",
       "labs": "Labo",
@@ -2578,8 +2579,6 @@
   "tapd": {
     "description": "Importez les stories et bugs TAPD comme tâches dans des projets.",
     "load_failed": "Impossible de charger les paramètres TAPD",
-    "not_enabled_title": "L’intégration TAPD n’est pas activée sur ce serveur",
-    "not_enabled_description": "Demandez à l’opérateur du serveur de définir",
     "token_title": "Jeton d’accès",
     "token_hint": "Saisissez un jeton d’accès de l’Open API TAPD. Multica l’envoie comme jeton Bearer.",
     "configured_hint": "Un jeton d’accès est enregistré.",
@@ -2632,5 +2631,29 @@
     "stop_sync": "Arrêter",
     "toast_stopping": "Arrêt de la synchronisation…",
     "toast_stop_failed": "Impossible d'arrêter la synchronisation."
+  },
+  "tailscale": {
+    "description": "Configurez une clé d'authentification Tailscale pour que le serveur démarre un nœud Tailscale intégré pour votre compte. Une fois connecté, vous pouvez atteindre le serveur depuis des appareils mobiles via l'IP attribuée.",
+    "status": "Statut",
+    "status_description": "Indique si une clé d'authentification Tailscale est configurée pour votre compte.",
+    "configured": "Configuré",
+    "not_configured": "Non configuré",
+    "assigned_ip": "IP Tailscale",
+    "assigned_ip_description": "L'adresse du nœud Tailscale intégré du serveur pour votre compte. Utilisez cette IP sur les appareils mobiles connectés au même tailnet.",
+    "no_ip": "Non attribuée",
+    "auth_key_label": "Clé d'authentification",
+    "auth_key_description": "Une clé d'authentification Tailscale (tskey-auth-...). Chiffrée au repos avec AES-256-GCM liée à votre identifiant utilisateur.",
+    "save": "Enregistrer",
+    "saved": "Clé Tailscale enregistrée",
+    "save_error": "Échec de l'enregistrement de la clé Tailscale",
+    "fetch_key": "Afficher la clé actuelle",
+    "fetch_error": "Échec du chargement de la clé Tailscale",
+    "delete": "Supprimer",
+    "deleted": "Clé Tailscale supprimée",
+    "delete_error": "Échec de la suppression de la clé Tailscale",
+    "delete_confirm_title": "Supprimer la clé Tailscale ?",
+    "delete_confirm_description": "Cela supprime la clé d'authentification Tailscale et arrête le nœud intégré. Vous devrez la saisir à nouveau pour vous reconnecter via Tailscale.",
+    "cancel": "Annuler",
+    "disabled": "Tailscale n'est pas activé sur ce serveur"
   }
 }

@@ -355,6 +355,13 @@ export default function WorkspaceLayout() {
             }}
         />
         <Stack.Screen
+          name="more/settings/tailscale"
+            options={{
+              title: t("navigation:routes.tailscale"),
+              headerBackTitle: t("navigation:routes.settings"),
+            }}
+        />
+        <Stack.Screen
           name="new-issue"
           options={{
             title: t("navigation:routes.new_issue"),

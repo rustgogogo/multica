@@ -685,6 +685,7 @@
       "issue": "태스크",
       "notifications": "알림",
       "tokens": "API 토큰",
+      "tailscale": "Tailscale",
       "general": "일반",
       "github": "GitHub",
       "labs": "실험실",
@@ -2556,8 +2557,6 @@
   "tapd": {
     "description": "TAPD 스토리와 버그를 프로젝트의 태스크로 가져옵니다.",
     "load_failed": "TAPD 설정을 불러오지 못했습니다",
-    "not_enabled_title": "이 서버에서 TAPD 연동이 활성화되어 있지 않습니다",
-    "not_enabled_description": "서버 운영자에게 다음 설정을 요청하세요:",
     "token_title": "액세스 토큰",
     "token_hint": "TAPD Open API 액세스 토큰을 입력하세요. Multica는 Bearer 토큰으로 전송합니다.",
     "configured_hint": "액세스 토큰이 저장되어 있습니다.",
@@ -2610,5 +2609,29 @@
     "stop_sync": "중지",
     "toast_stopping": "동기화를 중지하는 중…",
     "toast_stop_failed": "동기화를 중지하지 못했습니다."
+  },
+  "tailscale": {
+    "description": "Tailscale auth key를 설정하면 서버가 계정에 대한 내장 Tailscale 노드를 시작합니다. 연결되면 할당된 IP를 통해 모바일 기기에서 서버에 접근할 수 있습니다.",
+    "status": "상태",
+    "status_description": "계정에 Tailscale auth key가 설정되어 있는지 여부입니다.",
+    "configured": "설정됨",
+    "not_configured": "미설정",
+    "assigned_ip": "Tailscale IP",
+    "assigned_ip_description": "계정에 대한 서버의 내장 Tailscale 노드 주소입니다. 같은 tailnet에 연결된 모바일 기기에서 이 IP를 사용합니다.",
+    "no_ip": "할당되지 않음",
+    "auth_key_label": "Auth key",
+    "auth_key_description": "Tailscale auth key(tskey-auth-...). AES-256-GCM으로 사용자 ID에 바인딩하여 암호화 저장됩니다.",
+    "save": "저장",
+    "saved": "Tailscale key가 저장되었습니다",
+    "save_error": "Tailscale key 저장에 실패했습니다",
+    "fetch_key": "현재 key 표시",
+    "fetch_error": "Tailscale key를 불러오지 못했습니다",
+    "delete": "삭제",
+    "deleted": "Tailscale key가 삭제되었습니다",
+    "delete_error": "Tailscale key 삭제에 실패했습니다",
+    "delete_confirm_title": "Tailscale key를 삭제하시겠습니까?",
+    "delete_confirm_description": "Tailscale auth key가 제거되고 내장 노드가 중지됩니다. Tailscale을 통해 다시 연결하려면 다시 입력해야 합니다.",
+    "cancel": "취소",
+    "disabled": "이 서버에서는 Tailscale이 활성화되어 있지 않습니다"
   }
 }

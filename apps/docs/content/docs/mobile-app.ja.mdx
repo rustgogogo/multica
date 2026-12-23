@@ -101,6 +101,12 @@ EXPO_PUBLIC_WEB_URL=https://app.example.com
 `.env.production` を直接編集すると、現在のチェックアウトの本番設定が変わります。個人の値は gitignore された `.env.production.local` に書いてください。
 </Callout>
 
+### 実行時のサーバー切り替え
+
+ビルドし直さなくても、アプリ内で API アドレスを切り替えられます。**設定 → サーバー** で接続先インスタンスの API URL を入力し、再度サインインします。Cloud とセルフホスト間の切り替えや、[Tailscale](https://tailscale.com) 経由でプライベートサーバーに接続する際に便利です。
+
+サーバーで `MULTICA_TAILSCALE_SECRET_KEY` が設定されている場合、**設定 → サーバー** に **Tailscale** エントリも表示され、Tailscale auth key を保存できます。まず iPhone に Tailscale アプリをインストールして tailnet に接続し、auth key を Multica に貼り付けたうえで、API URL をサーバーの Tailscale IP（100.x.x.x）または MagicDNS ホスト名に切り替えてください。key はサーバー側で AES-256-GCM によりユーザー ID に紐付けて暗号化され、他のデバイスやエージェントには共有されません。
+
 モバイルの開発、Simulator の使用、staging への接続については、リポジトリの [`apps/mobile/README.md`](https://github.com/multica-ai/multica/blob/main/apps/mobile/README.md) を参照してください。
 
 ## 次のステップ

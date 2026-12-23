@@ -101,6 +101,12 @@ EXPO_PUBLIC_WEB_URL=https://app.example.com
 直接修改 `.env.production` 会改变当前 checkout 的生产配置。个人配置请放在 gitignore 的 `.env.production.local` 中。
 </Callout>
 
+### 运行时切换服务器
+
+你也可以不重新构建，直接在 App 内切换 API 地址。进入 **设置 → 服务器**，输入目标实例的 API URL，然后重新登录即可。适用于在云端和自托管实例之间切换，或通过 [Tailscale](https://tailscale.com) 连接内网服务器。
+
+当服务器配置了 `MULTICA_TAILSCALE_SECRET_KEY` 时，**设置 → 服务器** 中还会显示 **Tailscale** 入口，可以保存 Tailscale auth key。请先在 iPhone 上安装 Tailscale App 并连接到你的 tailnet，然后将 auth key 粘贴到 Multica 中，并将 API URL 切换为服务器的 Tailscale IP（100.x.x.x）或 MagicDNS 主机名。该 key 在服务器端以 AES-256-GCM 加密存储，绑定你的用户 ID，不会共享给其他设备或智能体。
+
 开发移动端、使用 Simulator 或连接 staging 的说明见仓库中的 [`apps/mobile/README.md`](https://github.com/multica-ai/multica/blob/main/apps/mobile/README.md)。
 
 ## 接下来

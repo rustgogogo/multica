@@ -63,6 +63,7 @@ services:
       - "127.0.0.1:${BACKEND_PORT:-${API_PORT:-${SERVER_PORT:-${PORT:-8080}}}}:8080"
     volumes:
       - backend_uploads:/app/data/uploads
+      - backend_tsnet:/app/data/tsnet
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-multica}:${POSTGRES_PASSWORD:-multica}@postgres:5432/${POSTGRES_DB:-multica}?sslmode=disable
       DATABASE_MAX_CONNS: ${DATABASE_MAX_CONNS:-}
@@ -212,6 +213,11 @@ services:
       # at rest, so this single deployment-wide key is all the operator needs
       # to set here.
       MULTICA_DINGTALK_SECRET_KEY: ${MULTICA_DINGTALK_SECRET_KEY:-}
+      # TAPD integration. MULTICA_TAPD_SECRET_KEY is the opt-in: unset =
+      # integration disabled. It encrypts each installation's access token
+      # at rest, so this single deployment-wide key is all the operator needs
+      # to set here.
+      MULTICA_TAPD_SECRET_KEY: ${MULTICA_TAPD_SECRET_KEY:-}
       # Self-hosted Git provider integration (Forgejo / Gitea / GitLab). This
       # is a self-host-only feature, so the compose file turns it on by default;
       # the managed cloud leaves it unset (off). It still needs a valid
@@ -257,6 +263,12 @@ services:
       # the operator needs to set here.
       MULTICA_TELEGRAM_SECRET_KEY: ${MULTICA_TELEGRAM_SECRET_KEY:-}
       MULTICA_WEIXIN_SECRET_KEY: ${MULTICA_WEIXIN_SECRET_KEY:-}
+      # Tailscale key encryption for per-user Tailscale auth keys stored
+      # server-side. Unset = Tailscale endpoints return 503.
+      MULTICA_TAILSCALE_SECRET_KEY: ${MULTICA_TAILSCALE_SECRET_KEY:-}
+      # Directory for embedded tsnet node state (persists across restarts so
+      # nodes do not need to re-authenticate). Defaults to /app/data/tsnet.
+      MULTICA_TAILSCALE_STATE_DIR: ${MULTICA_TAILSCALE_STATE_DIR:-}
       # Tool steps shown in the streamed reply: auto (default; details in
       # private chats, kind of work in groups), off, summary or detail.
       MULTICA_TELEGRAM_TOOL_PROGRESS: ${MULTICA_TELEGRAM_TOOL_PROGRESS:-}
@@ -318,3 +330,4 @@ services:
 volumes:
   pgdata:
   backend_uploads:
+  backend_tsnet:

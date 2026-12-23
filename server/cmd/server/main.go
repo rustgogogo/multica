@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/google/uuid"
 	"github.com/multica-ai/multica/server/internal/analytics"
 	"github.com/multica-ai/multica/server/internal/auth"
 	"github.com/multica-ai/multica/server/internal/daemonws"
@@ -34,6 +35,7 @@ import (
 	"github.com/multica-ai/multica/server/internal/scheduler"
 	"github.com/multica-ai/multica/server/internal/selfhosttelemetry"
 	"github.com/multica-ai/multica/server/internal/service"
+	"github.com/multica-ai/multica/server/internal/util"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 	"github.com/multica-ai/multica/server/pkg/featureflag"
 	"github.com/multica-ai/multica/server/pkg/llm"
@@ -745,6 +747,12 @@ func main() {
 	// the scheduler's Run goroutine starts so the field write is race-free.
 	heartbeatScheduler.RecoveryNotifier = h
 
+	// Restore per-user tsnet nodes for users with a stored Tailscale auth key.
+	// Runs in the background so a slow Tailscale login does not block startup.
+	if h.TsnetManager != nil {
+		go restoreTsnetNodes(context.Background(), h)
+	}
+
 	srv := newMainHTTPServer(":"+port, r)
 	collabCallbackServer := newCollabCallbackServer(h, os.Getenv("COLLAB_CALLBACK_ADDR"))
 	profilingServer := profiling.NewServer()
@@ -1080,6 +1088,12 @@ func main() {
 			}
 			drainCancel()
 		},
+		StopTsnet: func() {
+			if h.TsnetManager == nil {
+				return
+			}
+			h.TsnetManager.CloseAll()
+		},
 		StopMetricsServer: func() {
 			if metricsServer == nil {
 				return
@@ -1099,4 +1113,34 @@ func main() {
 		},
 	}.run()
 	slog.Info("server stopped")
+}
+
+// restoreTsnetNodes loads every user with a stored Tailscale auth key from the
+// database, decrypts each key, and starts an embedded tsnet node. It runs in a
+// background goroutine at startup so a slow Tailscale coordination server does
+// not block the main listener.
+func restoreTsnetNodes(ctx context.Context, h *handler.Handler) {
+	rows, err := h.Queries.ListUsersWithTailscaleKey(ctx)
+	if err != nil {
+		slog.Error("tsnet: failed to list users with tailscale key at startup", "error", err)
+		return
+	}
+	for _, row := range rows {
+		if !row.ID.Valid || len(row.TailscaleKeyEncrypted) == 0 {
+			continue
+		}
+		plaintext, err := h.TailscaleSecretBox.OpenWithAAD(row.TailscaleKeyEncrypted, row.ID.Bytes[:])
+		if err != nil {
+			slog.Warn("tsnet: skip user, cannot decrypt key",
+				"user_id", util.UUIDToString(row.ID), "error", err)
+			continue
+		}
+		uid := uuid.UUID(row.ID.Bytes)
+		if _, err := h.TsnetManager.StartUser(ctx, uid, string(plaintext)); err != nil {
+			slog.Warn("tsnet: failed to restore node at startup",
+				"user_id", util.UUIDToString(row.ID), "error", err)
+		} else {
+			slog.Info("tsnet: restored node for user", "user_id", util.UUIDToString(row.ID))
+		}
+	}
 }

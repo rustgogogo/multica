@@ -149,6 +149,37 @@ WHERE id = $1
   AND deleted_at IS NULL
 RETURNING *;
 
+-- name: GetUserTailscaleKey :one
+-- Returns only the encrypted Tailscale key column; the handler decrypts
+-- it with the per-deployment secretbox key bound to the user id as AAD.
+SELECT tailscale_key_encrypted FROM "user"
+WHERE id = $1
+  AND deleted_at IS NULL;
+
+-- name: SetUserTailscaleKey :exec
+-- Stores the sealed (nonce||ciphertext||tag) Tailscale auth key. A NULL
+-- plaintext is stored as NULL to clear the key.
+UPDATE "user" SET
+    tailscale_key_encrypted = $2,
+    updated_at = now()
+WHERE id = $1
+  AND deleted_at IS NULL;
+
+-- name: ClearUserTailscaleKey :exec
+UPDATE "user" SET
+    tailscale_key_encrypted = NULL,
+    updated_at = now()
+WHERE id = $1
+  AND deleted_at IS NULL;
+
+-- name: ListUsersWithTailscaleKey :many
+-- Returns id + encrypted key for every live user with a stored Tailscale auth
+-- key. Used at startup to restore per-user tsnet nodes after a server restart.
+SELECT id, tailscale_key_encrypted FROM "user"
+WHERE tailscale_key_encrypted IS NOT NULL
+  AND tailscale_key_encrypted != ''
+  AND deleted_at IS NULL;
+
 -- name: GetUserDeletedAt :one
 -- Account state for the auth check: NULL while the account is live.
 SELECT deleted_at FROM "user"
@@ -181,6 +212,7 @@ UPDATE "user" SET
     github_login = NULL,
     git_name = NULL,
     git_email = NULL,
+    tailscale_key_encrypted = NULL,
     updated_at = now()
 WHERE id = $1
   AND deleted_at IS NULL

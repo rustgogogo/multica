@@ -20,7 +20,7 @@ WHERE id = $2
     whats_new_seen_version IS NULL
     OR string_to_array(whats_new_seen_version, '.')::int[] < string_to_array($1::text, '.')::int[]
   )
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email, tailscale_key_encrypted
 `
 
 type AdvanceWhatsNewSeenVersionParams struct {
@@ -60,6 +60,7 @@ func (q *Queries) AdvanceWhatsNewSeenVersion(ctx context.Context, arg AdvanceWha
 		&i.GithubLogin,
 		&i.GitName,
 		&i.GitEmail,
+		&i.TailscaleKeyEncrypted,
 	)
 	return i, err
 }
@@ -73,7 +74,7 @@ WHERE id = $1
   AND star_prompt_shown_count < $2::int
   AND created_at <= $3::timestamptz
   AND (star_prompt_last_shown_at IS NULL OR star_prompt_last_shown_at <= $4::timestamptz)
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email, tailscale_key_encrypted
 `
 
 type ClaimStarPromptShowingParams struct {
@@ -119,6 +120,7 @@ func (q *Queries) ClaimStarPromptShowing(ctx context.Context, arg ClaimStarPromp
 		&i.GithubLogin,
 		&i.GitName,
 		&i.GitEmail,
+		&i.TailscaleKeyEncrypted,
 	)
 	return i, err
 }
@@ -130,7 +132,7 @@ UPDATE "user" SET
     updated_at = now()
 WHERE id = $1
   AND deleted_at IS NULL
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email, tailscale_key_encrypted
 `
 
 func (q *Queries) ClearUserGitHubIdentity(ctx context.Context, id pgtype.UUID) (User, error) {
@@ -160,14 +162,28 @@ func (q *Queries) ClearUserGitHubIdentity(ctx context.Context, id pgtype.UUID) (
 		&i.GithubLogin,
 		&i.GitName,
 		&i.GitEmail,
+		&i.TailscaleKeyEncrypted,
 	)
 	return i, err
+}
+
+const clearUserTailscaleKey = `-- name: ClearUserTailscaleKey :exec
+UPDATE "user" SET
+    tailscale_key_encrypted = NULL,
+    updated_at = now()
+WHERE id = $1
+  AND deleted_at IS NULL
+`
+
+func (q *Queries) ClearUserTailscaleKey(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, clearUserTailscaleKey, id)
+	return err
 }
 
 const createUser = `-- name: CreateUser :one
 INSERT INTO "user" (name, email, avatar_url)
 VALUES ($1, $2, $3)
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email, tailscale_key_encrypted
 `
 
 type CreateUserParams struct {
@@ -203,12 +219,13 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.GithubLogin,
 		&i.GitName,
 		&i.GitEmail,
+		&i.TailscaleKeyEncrypted,
 	)
 	return i, err
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email FROM "user"
+SELECT id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email, tailscale_key_encrypted FROM "user"
 WHERE id = $1
 `
 
@@ -239,12 +256,13 @@ func (q *Queries) GetUser(ctx context.Context, id pgtype.UUID) (User, error) {
 		&i.GithubLogin,
 		&i.GitName,
 		&i.GitEmail,
+		&i.TailscaleKeyEncrypted,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email FROM "user"
+SELECT id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email, tailscale_key_encrypted FROM "user"
 WHERE email = $1
 `
 
@@ -275,6 +293,7 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.GithubLogin,
 		&i.GitName,
 		&i.GitEmail,
+		&i.TailscaleKeyEncrypted,
 	)
 	return i, err
 }
@@ -290,6 +309,21 @@ func (q *Queries) GetUserDeletedAt(ctx context.Context, id pgtype.UUID) (pgtype.
 	var deleted_at pgtype.Timestamptz
 	err := row.Scan(&deleted_at)
 	return deleted_at, err
+}
+
+const getUserTailscaleKey = `-- name: GetUserTailscaleKey :one
+SELECT tailscale_key_encrypted FROM "user"
+WHERE id = $1
+  AND deleted_at IS NULL
+`
+
+// Returns only the encrypted Tailscale key column; the handler decrypts
+// it with the per-deployment secretbox key bound to the user id as AAD.
+func (q *Queries) GetUserTailscaleKey(ctx context.Context, id pgtype.UUID) ([]byte, error) {
+	row := q.db.QueryRow(ctx, getUserTailscaleKey, id)
+	var tailscale_key_encrypted []byte
+	err := row.Scan(&tailscale_key_encrypted)
+	return tailscale_key_encrypted, err
 }
 
 const getUsersByIDs = `-- name: GetUsersByIDs :many
@@ -349,7 +383,7 @@ WHERE id = $1
   -- A tombstone takes no personal data, even from a request that was
   -- already in flight when the account was deleted.
   AND deleted_at IS NULL
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email, tailscale_key_encrypted
 `
 
 type JoinCloudWaitlistParams struct {
@@ -388,12 +422,47 @@ func (q *Queries) JoinCloudWaitlist(ctx context.Context, arg JoinCloudWaitlistPa
 		&i.GithubLogin,
 		&i.GitName,
 		&i.GitEmail,
+		&i.TailscaleKeyEncrypted,
 	)
 	return i, err
 }
 
+const listUsersWithTailscaleKey = `-- name: ListUsersWithTailscaleKey :many
+SELECT id, tailscale_key_encrypted FROM "user"
+WHERE tailscale_key_encrypted IS NOT NULL
+  AND tailscale_key_encrypted != ''
+  AND deleted_at IS NULL
+`
+
+type ListUsersWithTailscaleKeyRow struct {
+	ID                    pgtype.UUID `json:"id"`
+	TailscaleKeyEncrypted []byte      `json:"tailscale_key_encrypted"`
+}
+
+// Returns id + encrypted key for every live user with a stored Tailscale auth
+// key. Used at startup to restore per-user tsnet nodes after a server restart.
+func (q *Queries) ListUsersWithTailscaleKey(ctx context.Context) ([]ListUsersWithTailscaleKeyRow, error) {
+	rows, err := q.db.Query(ctx, listUsersWithTailscaleKey)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUsersWithTailscaleKeyRow{}
+	for rows.Next() {
+		var i ListUsersWithTailscaleKeyRow
+		if err := rows.Scan(&i.ID, &i.TailscaleKeyEncrypted); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockUserForDeletion = `-- name: LockUserForDeletion :one
-SELECT id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email FROM "user"
+SELECT id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email, tailscale_key_encrypted FROM "user"
 WHERE id = $1
 FOR UPDATE
 `
@@ -426,6 +495,7 @@ func (q *Queries) LockUserForDeletion(ctx context.Context, id pgtype.UUID) (User
 		&i.GithubLogin,
 		&i.GitName,
 		&i.GitEmail,
+		&i.TailscaleKeyEncrypted,
 	)
 	return i, err
 }
@@ -434,7 +504,7 @@ const markStarPromptStarred = `-- name: MarkStarPromptStarred :one
 UPDATE "user" SET
     star_prompt_starred_at = COALESCE(star_prompt_starred_at, now())
 WHERE id = $1
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email, tailscale_key_encrypted
 `
 
 // Keeps the first click time; repeating the call is a no-op.
@@ -465,6 +535,7 @@ func (q *Queries) MarkStarPromptStarred(ctx context.Context, id pgtype.UUID) (Us
 		&i.GithubLogin,
 		&i.GitName,
 		&i.GitEmail,
+		&i.TailscaleKeyEncrypted,
 	)
 	return i, err
 }
@@ -474,7 +545,7 @@ UPDATE "user" SET
     onboarded_at = COALESCE(onboarded_at, now()),
     updated_at = now()
 WHERE id = $1
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email, tailscale_key_encrypted
 `
 
 func (q *Queries) MarkUserOnboarded(ctx context.Context, id pgtype.UUID) (User, error) {
@@ -504,6 +575,7 @@ func (q *Queries) MarkUserOnboarded(ctx context.Context, id pgtype.UUID) (User, 
 		&i.GithubLogin,
 		&i.GitName,
 		&i.GitEmail,
+		&i.TailscaleKeyEncrypted,
 	)
 	return i, err
 }
@@ -516,7 +588,7 @@ WHERE id = $2
   -- A tombstone takes no personal data, even from a request that was
   -- already in flight when the account was deleted.
   AND deleted_at IS NULL
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email, tailscale_key_encrypted
 `
 
 type PatchUserOnboardingParams struct {
@@ -555,8 +627,29 @@ func (q *Queries) PatchUserOnboarding(ctx context.Context, arg PatchUserOnboardi
 		&i.GithubLogin,
 		&i.GitName,
 		&i.GitEmail,
+		&i.TailscaleKeyEncrypted,
 	)
 	return i, err
+}
+
+const setUserTailscaleKey = `-- name: SetUserTailscaleKey :exec
+UPDATE "user" SET
+    tailscale_key_encrypted = $2,
+    updated_at = now()
+WHERE id = $1
+  AND deleted_at IS NULL
+`
+
+type SetUserTailscaleKeyParams struct {
+	ID                    pgtype.UUID `json:"id"`
+	TailscaleKeyEncrypted []byte      `json:"tailscale_key_encrypted"`
+}
+
+// Stores the sealed (nonce||ciphertext||tag) Tailscale auth key. A NULL
+// plaintext is stored as NULL to clear the key.
+func (q *Queries) SetUserTailscaleKey(ctx context.Context, arg SetUserTailscaleKeyParams) error {
+	_, err := q.db.Exec(ctx, setUserTailscaleKey, arg.ID, arg.TailscaleKeyEncrypted)
+	return err
 }
 
 const tombstoneUser = `-- name: TombstoneUser :one
@@ -577,10 +670,11 @@ UPDATE "user" SET
     github_login = NULL,
     git_name = NULL,
     git_email = NULL,
+    tailscale_key_encrypted = NULL,
     updated_at = now()
 WHERE id = $1
   AND deleted_at IS NULL
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email, tailscale_key_encrypted
 `
 
 // Turns a live account into a tombstone: the id stays so authored content
@@ -613,6 +707,7 @@ func (q *Queries) TombstoneUser(ctx context.Context, id pgtype.UUID) (User, erro
 		&i.GithubLogin,
 		&i.GitName,
 		&i.GitEmail,
+		&i.TailscaleKeyEncrypted,
 	)
 	return i, err
 }
@@ -643,7 +738,7 @@ WHERE id = $1
   -- A tombstone takes no personal data, even from a request that was
   -- already in flight when the account was deleted.
   AND deleted_at IS NULL
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email, tailscale_key_encrypted
 `
 
 type UpdateUserParams struct {
@@ -705,6 +800,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		&i.GithubLogin,
 		&i.GitName,
 		&i.GitEmail,
+		&i.TailscaleKeyEncrypted,
 	)
 	return i, err
 }
@@ -716,7 +812,7 @@ UPDATE "user" SET
     updated_at = now()
 WHERE id = $1
   AND deleted_at IS NULL
-RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email
+RETURNING id, name, email, avatar_url, created_at, updated_at, onboarded_at, onboarding_questionnaire, cloud_waitlist_email, cloud_waitlist_reason, starter_content_state, language, profile_description, timezone, whats_new_seen_version, star_prompt_shown_count, star_prompt_last_shown_at, star_prompt_starred_at, deleted_at, github_user_id, github_login, git_name, git_email, tailscale_key_encrypted
 `
 
 type UpdateUserGitHubIdentityParams struct {
@@ -752,6 +848,7 @@ func (q *Queries) UpdateUserGitHubIdentity(ctx context.Context, arg UpdateUserGi
 		&i.GithubLogin,
 		&i.GitName,
 		&i.GitEmail,
+		&i.TailscaleKeyEncrypted,
 	)
 	return i, err
 }

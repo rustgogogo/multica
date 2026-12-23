@@ -90,5 +90,25 @@
     "title": "服务器",
     "scan_qr": "扫码切换服务器或账号",
     "not_configured": "未配置"
+  },
+  "tailscale": {
+    "title": "Tailscale",
+    "configured": "已配置密钥",
+    "not_configured": "未配置",
+    "assigned_ip": "服务器 Tailscale IP",
+    "no_ip": "尚未分配",
+    "auth_key": "Tailscale 认证密钥",
+    "auth_key_placeholder": "tskey-auth-...",
+    "save": "保存密钥",
+    "delete": "删除密钥",
+    "fetch_key": "显示当前密钥",
+    "delete_confirm_title": "删除 Tailscale 密钥？",
+    "delete_confirm_message": "服务器的内嵌 Tailscale 节点将停止。需要重新输入密钥才能重新连接。",
+    "help": "输入 Tailscale 认证密钥，服务器会启动内嵌节点。分配 IP 后，切换服务器地址即可通过 Tailnet 路由流量。",
+    "switch_to_tailscale": "切换到 Tailscale 地址",
+    "switch_to_tailscale_message": "将服务器地址设为服务器的 Tailscale IP，通过 Tailnet 路由流量。",
+    "use_assigned_ip": "使用 {ip}",
+    "save_failed": "保存 Tailscale 密钥失败。",
+    "delete_failed": "删除 Tailscale 密钥失败。"
   }
 }

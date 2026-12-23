@@ -14,6 +14,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/multica-ai/multica/server/internal/auth"
 	"github.com/multica-ai/multica/server/internal/logger"
 	"github.com/multica-ai/multica/server/internal/middleware"
@@ -90,6 +92,12 @@ func (h *Handler) CreateMobileQRSession(w http.ResponseWriter, r *http.Request) 
 	if publicURL == "" {
 		lanURLs = detectServerLANURLs(serverListenPort())
 	}
+
+	// Prepend the user's Tailscale IP (100.x.x.x) when an embedded tsnet
+	// node is running for them — the mobile device on the same tailnet can
+	// reach the backend directly through this address.
+	tailscaleURLs := h.tailscaleConnectURLs(parseUUID(userID), serverListenPort())
+	lanURLs = append(tailscaleURLs, lanURLs...)
 
 	writeJSON(w, http.StatusOK, MobileQRSessionResponse{
 		Code:      code,
@@ -270,6 +278,31 @@ func formatAndSortLANURLs(ips []netip.Addr, port string) []string {
 			urls = append(urls, fmt.Sprintf("http://%s", c.addr.String()))
 		} else {
 			urls = append(urls, fmt.Sprintf("http://%s:%s", c.addr.String(), port))
+		}
+	}
+	return urls
+}
+
+// tailscaleConnectURLs returns http://IP:port URLs for the user's running
+// tsnet node, so the mobile connect QR can offer a Tailscale address. Returns
+// nil when tsnet is disabled or the user has no running node.
+func (h *Handler) tailscaleConnectURLs(uid pgtype.UUID, port string) []string {
+	if h.TsnetManager == nil {
+		return nil
+	}
+	ips := h.TsnetManager.UserIPs(uuid.UUID(uid.Bytes))
+	if len(ips) == 0 {
+		return nil
+	}
+	urls := make([]string, 0, len(ips))
+	for _, ip := range ips {
+		if !ip.IsValid() {
+			continue
+		}
+		if port == "" || port == "80" {
+			urls = append(urls, fmt.Sprintf("http://%s", ip.String()))
+		} else {
+			urls = append(urls, fmt.Sprintf("http://%s:%s", ip.String(), port))
 		}
 	}
 	return urls

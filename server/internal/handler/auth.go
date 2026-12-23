@@ -20,6 +20,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/multica-ai/multica/server/internal/analytics"
@@ -99,8 +100,15 @@ type UserResponse struct {
 	StarPromptShownCount  int32   `json:"star_prompt_shown_count"`
 	StarPromptLastShownAt *string `json:"star_prompt_last_shown_at"`
 	StarPromptStarredAt   *string `json:"star_prompt_starred_at"`
-	CreatedAt             string  `json:"created_at"`
-	UpdatedAt             string  `json:"updated_at"`
+	// True when the user has a Tailscale auth key configured. The key itself
+	// is never returned here — use GET /api/me/tailscale-key.
+	TailscaleKeySet       bool     `json:"tailscale_key_set"`
+	// Tailscale IPs assigned to this user's embedded tsnet node (100.x.x.x).
+	// Empty when no node is running. Use GET /api/me/tailscale-key for the
+	// full key + IP response.
+	TailscaleIPs          []string `json:"tailscale_ips,omitempty"`
+	CreatedAt             string   `json:"created_at"`
+	UpdatedAt             string   `json:"updated_at"`
 }
 
 // MaxProfileDescriptionLen caps the user-supplied profile_description body.
@@ -135,6 +143,8 @@ func (h *Handler) userToResponse(u db.User) UserResponse {
 		StarPromptShownCount:    u.StarPromptShownCount,
 		StarPromptLastShownAt:   timestampToPtr(u.StarPromptLastShownAt),
 		StarPromptStarredAt:     timestampToPtr(u.StarPromptStarredAt),
+		TailscaleKeySet:         len(u.TailscaleKeyEncrypted) > 0,
+		TailscaleIPs:            h.tsnetIPStrings(uuid.UUID(u.ID.Bytes)),
 		CreatedAt:               timestampToString(u.CreatedAt),
 		UpdatedAt:               timestampToString(u.UpdatedAt),
 	}

@@ -101,6 +101,12 @@ Relancez la commande de compilation `pnpm ios:mobile:device:prod:release`. L'iPh
 Modifier directement `.env.production` change la configuration de production de la copie de travail actuelle. Gardez vos valeurs personnelles dans `.env.production.local`, ignoré par git.
 </Callout>
 
+### Changer de serveur à l'exécution
+
+Vous pouvez également changer l'adresse API sans recompiler. Dans l'application, allez dans **Réglages → Serveur**, saisissez l'URL API de l'instance cible, puis reconnectez-vous. Utile pour basculer entre Cloud et une instance auto-hébergée, ou pour joindre un serveur privé via [Tailscale](https://tailscale.com).
+
+Lorsque le serveur a configuré `MULTICA_TAILSCALE_SECRET_KEY`, **Réglages → Serveur** affiche également une entrée **Tailscale** où vous pouvez enregistrer une clé d'authentification Tailscale. Installez d'abord l'application Tailscale sur l'iPhone, connectez-vous à votre tailnet, puis collez la clé dans Multica et basculez l'URL API vers l'IP Tailscale du serveur (100.x.x.x) ou son nom d'hôte MagicDNS. La clé est chiffrée côté serveur en AES-256-GCM liée à votre identifiant utilisateur et n'est jamais partagée avec d'autres appareils ou agents.
+
 Pour le développement mobile, l'utilisation du Simulateur ou la connexion à l'environnement de staging, consultez [`apps/mobile/README.md`](https://github.com/multica-ai/multica/blob/main/apps/mobile/README.md) dans le dépôt.
 
 ## Étapes suivantes

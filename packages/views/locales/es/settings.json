@@ -691,6 +691,7 @@
       "issue": "Tarea",
       "notifications": "Notificaciones",
       "tokens": "Tokens de API",
+      "tailscale": "Tailscale",
       "general": "General",
       "github": "GitHub",
       "labs": "Labs",
@@ -2578,8 +2579,6 @@
   "tapd": {
     "description": "Importa historias y errores de TAPD como tareas en proyectos.",
     "load_failed": "No se pudo cargar la configuración de TAPD",
-    "not_enabled_title": "La integración con TAPD no está habilitada en este servidor",
-    "not_enabled_description": "Pide al operador del servidor que configure",
     "token_title": "Token de acceso",
     "token_hint": "Introduce un token de acceso de la Open API de TAPD. Multica lo envía como token Bearer.",
     "configured_hint": "Hay un token de acceso guardado.",
@@ -2632,5 +2631,29 @@
     "stop_sync": "Detener",
     "toast_stopping": "Deteniendo la sincronización…",
     "toast_stop_failed": "No se pudo detener la sincronización."
+  },
+  "tailscale": {
+    "description": "Configura una clave de autenticación de Tailscale para que el servidor inicie un nodo Tailscale integrado para tu cuenta. Una vez conectado, puedes acceder al servidor desde dispositivos móviles a través de la IP asignada.",
+    "status": "Estado",
+    "status_description": "Si hay una clave de autenticación de Tailscale configurada para tu cuenta.",
+    "configured": "Configurado",
+    "not_configured": "No configurado",
+    "assigned_ip": "IP de Tailscale",
+    "assigned_ip_description": "La dirección del nodo Tailscale integrado del servidor para tu cuenta. Usa esta IP en dispositivos móviles conectados al mismo tailnet.",
+    "no_ip": "No asignada",
+    "auth_key_label": "Clave de autenticación",
+    "auth_key_description": "Una clave de autenticación de Tailscale (tskey-auth-...). Cifrada en reposo con AES-256-GCM vinculada a tu ID de usuario.",
+    "save": "Guardar",
+    "saved": "Clave de Tailscale guardada",
+    "save_error": "Error al guardar la clave de Tailscale",
+    "fetch_key": "Mostrar clave actual",
+    "fetch_error": "Error al cargar la clave de Tailscale",
+    "delete": "Eliminar",
+    "deleted": "Clave de Tailscale eliminada",
+    "delete_error": "Error al eliminar la clave de Tailscale",
+    "delete_confirm_title": "¿Eliminar clave de Tailscale?",
+    "delete_confirm_description": "Esto elimina la clave de autenticación de Tailscale y detiene el nodo integrado. Tendrás que volver a introducirla para reconectar vía Tailscale.",
+    "cancel": "Cancelar",
+    "disabled": "Tailscale no está habilitado en este servidor"
   }
 }

@@ -49,6 +49,7 @@ import (
 	"github.com/multica-ai/multica/server/internal/service"
 	"github.com/multica-ai/multica/server/internal/storage"
 	"github.com/multica-ai/multica/server/internal/themestore"
+	"github.com/multica-ai/multica/server/internal/tsnet"
 	"github.com/multica-ai/multica/server/internal/util"
 	"github.com/multica-ai/multica/server/internal/util/secretbox"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
@@ -472,10 +473,20 @@ type Handler struct {
 	// error rather than silently storing plaintext. Wired in
 	// cmd/server/router.go after New.
 	VCSSecretBox *secretbox.Box
-	// TapdSecretBox encrypts/decrypts TAPD API tokens at rest. Nil when
-	// MULTICA_TAPD_SECRET_KEY is unset; tapd integration endpoints return 503 in
-	// that case. Wired in cmd/server/router.go after New.
+	// TapdSecretBox encrypts/decrypts TAPD API tokens at rest. Set at startup
+	// from MULTICA_TAPD_SECRET_KEY, or derived from JWT_SECRET when unset.
+	// Wired in cmd/server/router.go after New.
 	TapdSecretBox *secretbox.Box
+	// TailscaleSecretBox encrypts/decrypts per-user Tailscale auth keys at
+	// rest. Nil when MULTICA_TAILSCALE_SECRET_KEY is unset; tailscale endpoints
+	// return 503 in that case. Wired in cmd/server/router.go after New.
+	TailscaleSecretBox *secretbox.Box
+	// TsnetManager manages per-user embedded Tailscale nodes. When a user
+	// saves a Tailscale auth key, the manager starts an in-process tsnet
+	// server that joins the Tailnet with userspace networking (no TUN device
+	// or container privilege) and serves the same chi.Router over the
+	// Tailnet. Nil when MULTICA_TAILSCALE_SECRET_KEY is unset.
+	TsnetManager *tsnet.Manager
 	// AgentSecrets seals agent custom_env / custom_args / mcp_config and
 	// workspace MCP server configs at rest. Nil when no key is configured,
 	// which keeps plaintext storage (see internal/agentsecret). Wired in

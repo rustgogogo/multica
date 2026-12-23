@@ -661,6 +661,13 @@ export interface UpdateMeRequest {
   git_email?: string;
 }
 
+/** Response from GET/PUT /api/me/tailscale-key. */
+export interface TailscaleKeyResponse {
+  auth_key: string;
+  /** Tailscale IPs (100.x.x.x) assigned to the user's embedded tsnet node. */
+  tailscale_ips?: string[];
+}
+
 export interface CreateMemberRequest {
   email: string;
   role?: MemberRole;

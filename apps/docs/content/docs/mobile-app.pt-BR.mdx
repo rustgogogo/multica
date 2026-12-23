@@ -101,6 +101,12 @@ Execute novamente o comando de build `pnpm ios:mobile:device:prod:release`. O iP
 Editar `.env.production` diretamente altera a configuração de produção do checkout atual. Mantenha valores pessoais no arquivo `.env.production.local` (ignorado pelo Git).
 </Callout>
 
+### Alternando servidores em tempo de execução
+
+Você também pode alternar o endereço da API sem recompilar. No aplicativo, vá em **Configurações → Servidor**, insira a URL da API da instância de destino e entre novamente. Útil para alternar entre a nuvem e uma instância auto-hospedada, ou para acessar um servidor privado via [Tailscale](https://tailscale.com).
+
+Quando o servidor tem `MULTICA_TAILSCALE_SECRET_KEY` configurado, **Configurações → Servidor** também mostra uma entrada **Tailscale** onde você pode armazenar uma chave de autenticação Tailscale. Instale o aplicativo Tailscale no iPhone primeiro, conecte-se ao seu tailnet, cole a chave no Multica e alterne a URL da API para o IP Tailscale do servidor (100.x.x.x) ou nome de host MagicDNS. A chave é criptografada no servidor com AES-256-GCM vinculada ao seu ID de usuário e nunca é compartilhada com outros dispositivos ou agentes.
+
 Para desenvolvimento mobile, uso do Simulator ou conexão com staging, consulte [`apps/mobile/README.md`](https://github.com/multica-ai/multica/blob/main/apps/mobile/README.md) no repositório.
 
 ## Próximos passos

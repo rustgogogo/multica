@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -53,6 +54,7 @@ import (
 	"github.com/multica-ai/multica/server/internal/service"
 	"github.com/multica-ai/multica/server/internal/storage"
 	"github.com/multica-ai/multica/server/internal/themestore"
+	"github.com/multica-ai/multica/server/internal/tsnet"
 	"github.com/multica-ai/multica/server/internal/util"
 	"github.com/multica-ai/multica/server/internal/util/secretbox"
 	composiosdk "github.com/multica-ai/multica/server/pkg/composio"
@@ -142,6 +144,22 @@ func newSecretBox(envVar string, key []byte) (*secretbox.Box, error) {
 	}
 	slog.Info("secretbox: previous key configured; opening ciphertext sealed under either key", "env", envVar+secretbox.PreviousKeySuffix)
 	return secretbox.New(key, previous)
+}
+
+// tapdSecretBox builds the box that seals stored TAPD access tokens.
+// MULTICA_TAPD_SECRET_KEY overrides the key when set; without it the key is
+// derived from JWT_SECRET so a workspace can configure TAPD from Settings
+// without extra server configuration. The derivation is domain-separated so
+// the derived key can never be confused with the JWT signing secret.
+func tapdSecretBox() (*secretbox.Box, error) {
+	if key, err := secretbox.LoadKey("MULTICA_TAPD_SECRET_KEY"); err == nil {
+		return newSecretBox("MULTICA_TAPD_SECRET_KEY", key)
+	} else if os.Getenv("MULTICA_TAPD_SECRET_KEY") != "" {
+		slog.Warn("tapd: MULTICA_TAPD_SECRET_KEY is invalid; deriving the key from JWT_SECRET", "reason", err)
+	}
+	mac := hmac.New(sha256.New, auth.JWTSecret())
+	_, _ = mac.Write([]byte("multica/tapd-access-token/v1"))
+	return secretbox.New(mac.Sum(nil))
 }
 
 func registerPluginActionRoutes(r chi.Router, h *handler.Handler) {
@@ -866,19 +884,29 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 		logSecretboxGateDisabled("lark integration", "MULTICA_LARK_SECRET_KEY", err)
 	}
 
-	// TAPD integration. Only wired when MULTICA_TAPD_SECRET_KEY is set.
-	if tapdKey, err := secretbox.LoadKey("MULTICA_TAPD_SECRET_KEY"); err == nil {
-		box, err := newSecretBox("MULTICA_TAPD_SECRET_KEY", tapdKey)
+	// TAPD integration. Always enabled: the access token is configured in
+	// Settings → TAPD and verified against TAPD when saved.
+	if box, err := tapdSecretBox(); err != nil {
+		slog.Error("tapd: secretbox.New failed; tapd integration disabled", "error", err)
+	} else {
+		h.TapdSecretBox = box
+		h.AutopilotService.RegisterSystemRunner(service.TapdSyncSystemType,
+			service.NewTapdSyncService(queries, h.IssueService, box))
+		slog.Info("tapd integration enabled")
+	}
+
+	// Tailscale per-user key encryption. Only wired when
+	// MULTICA_TAILSCALE_SECRET_KEY is set; the endpoints return 503 without it.
+	if tsKey, err := secretbox.LoadKey("MULTICA_TAILSCALE_SECRET_KEY"); err == nil {
+		box, err := newSecretBox("MULTICA_TAILSCALE_SECRET_KEY", tsKey)
 		if err != nil {
-			slog.Error("tapd: secretbox.New failed; tapd integration disabled", "error", err)
+			slog.Error("tailscale: secretbox.New failed; tailscale integration disabled", "error", err)
 		} else {
-			h.TapdSecretBox = box
-			h.AutopilotService.RegisterSystemRunner(service.TapdSyncSystemType,
-				service.NewTapdSyncService(queries, h.IssueService, box))
-			slog.Info("tapd integration enabled")
+			h.TailscaleSecretBox = box
+			slog.Info("tailscale integration enabled")
 		}
 	} else {
-		logSecretboxGateDisabled("tapd integration", "MULTICA_TAPD_SECRET_KEY", err)
+		logSecretboxGateDisabled("tailscale integration", "MULTICA_TAILSCALE_SECRET_KEY", err)
 	}
 
 	// Slack integration. Multi-tenant B2 model (MUL-3666): Multica hosts ONE
@@ -1645,6 +1673,12 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 
 	r := chi.NewRouter()
 
+	// Wire the embedded tsnet manager (per-user Tailscale nodes) now that the
+	// router exists. Only enabled when MULTICA_TAILSCALE_SECRET_KEY is set.
+	if h.TailscaleSecretBox != nil {
+		h.TsnetManager = tsnet.NewManager(r, tsnet.ResolveStateDir())
+	}
+
 	// Global middleware
 	r.Use(chimw.RequestID)
 	r.Use(middleware.ClientMetadata)
@@ -2008,6 +2042,12 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 		r.With(handler.RequireHumanActor).Get("/api/me/deletion/preflight", h.GetAccountDeletionPreflight)
 		r.With(handler.RequireHumanActor).Post("/api/me/deletion/code", h.SendAccountDeletionCode)
 		r.With(handler.RequireHumanActor).Post("/api/me/deletion", h.DeleteAccount)
+		// Tailscale key management (per-user, self-hosted networking).
+		// Human-only: a task token must not read or replace the user's
+		// Tailscale credential.
+		r.With(handler.RequireHumanActor).Get("/api/me/tailscale-key", h.GetMyTailscaleKey)
+		r.With(handler.RequireHumanActor).Put("/api/me/tailscale-key", h.PutMyTailscaleKey)
+		r.With(handler.RequireHumanActor).Delete("/api/me/tailscale-key", h.DeleteMyTailscaleKey)
 		// Credential minting is human-only (MUL-8154): an agent task token
 		// (mat_) authenticates as its owner, so
 		// without this guard a prompt-injected agent could trade its scoped,
@@ -2497,6 +2537,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 				r.Route("/{id}", func(r chi.Router) {
 					r.Get("/", h.GetIssue)
 					r.Put("/", h.UpdateIssue)
+					r.Post("/tapd-bugs/pull", h.PostPullTapdStoryBugs)
 					r.Post("/description/edits", h.EditIssueDescription)
 					r.Post("/collab-ticket", h.CreateIssueCollabTicket)
 					r.Post("/move", h.MoveIssue)
