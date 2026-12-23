@@ -142,3 +142,27 @@ export function parseTapdSyncResult(data: unknown): TapdSyncResult | null {
   const parsed = syncResultSchema.safeParse(data);
   return parsed.success ? parsed.data : null;
 }
+
+const pullStoryBugsResultSchema = z.object({
+  owner: z.string().catch(""),
+  total_related: z.number().int().nonnegative().catch(0),
+  matched: z.number().int().nonnegative().catch(0),
+  created: z.number().int().nonnegative().catch(0),
+  skipped: z.number().int().nonnegative().catch(0),
+});
+
+export type TapdPullStoryBugsResult = z.output<typeof pullStoryBugsResultSchema>;
+
+export const EMPTY_TAPD_PULL_STORY_BUGS_RESULT: TapdPullStoryBugsResult = {
+  owner: "",
+  total_related: 0,
+  matched: 0,
+  created: 0,
+  skipped: 0,
+};
+
+export function parseTapdPullStoryBugsResult(data: unknown): TapdPullStoryBugsResult {
+  return parseWithFallback(data, pullStoryBugsResultSchema, EMPTY_TAPD_PULL_STORY_BUGS_RESULT, {
+    endpoint: "POST /api/issues/:id/tapd-bugs/pull",
+  });
+}

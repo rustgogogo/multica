@@ -3,12 +3,7 @@ title: TAPD
 description: 把 TAPD 工作区绑定到 Multica 项目，按计划把需求和缺陷导入为任务。
 ---
 
-import { Callout } from "fumadocs-ui/components/callout";
 import { Step, Steps } from "fumadocs-ui/components/steps";
-
-<Callout type="warn">
-服务器必须设置 `MULTICA_TAPD_SECRET_KEY`（base64 编码的 32 字节，例如 `openssl rand -base64 32`）。没有设置时，**设置 → TAPD** 会提示此服务器未启用 TAPD 集成。
-</Callout>
 
 TAPD 集成把 TAPD 的需求和缺陷导入为 Multica 的[任务](/issues)。每个 TAPD 工作区绑定到一个[项目](/projects)，由一个系统[自动化](/autopilots)按计划执行导入。
 

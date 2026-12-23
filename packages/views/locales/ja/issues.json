@@ -2227,5 +2227,13 @@
     "awaiting_reply": "返信待ち",
     "awaiting_review": "レビュー待ち",
     "mark_done": "完了にする"
+  },
+  "tapd_pull_bugs": {
+    "button": "不具合一覧を取得",
+    "loading": "取得中...",
+    "toast_created": "TAPDから{{created}}件のサブタスクを作成しました（{{skipped}}件は既存）",
+    "toast_all_existing": "該当する未解決の不具合{{skipped}}件はすべて既に存在します",
+    "toast_empty": "このストーリーに{{owner}}担当の未解決の不具合はありません",
+    "toast_error": "TAPDから不具合を取得できませんでした"
   }
 }

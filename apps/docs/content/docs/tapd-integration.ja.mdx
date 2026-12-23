@@ -3,12 +3,7 @@ title: TAPD
 description: TAPD ワークスペースを Multica のプロジェクトに連携し、ストーリーとバグをスケジュールに従ってタスクとして取り込みます。
 ---
 
-import { Callout } from "fumadocs-ui/components/callout";
 import { Step, Steps } from "fumadocs-ui/components/steps";
-
-<Callout type="warn">
-サーバーで `MULTICA_TAPD_SECRET_KEY`（base64 でエンコードした 32 バイト。例: `openssl rand -base64 32`）を設定する必要があります。未設定の場合、**設定 → TAPD** には、このサーバーでは TAPD 連携が有効になっていないと表示されます。
-</Callout>
 
 TAPD 連携は、TAPD のストーリーとバグを Multica の[タスク](/issues)として取り込みます。各 TAPD ワークスペースは 1 つの[プロジェクト](/projects)に連携され、システムの[オートパイロット](/autopilots)がスケジュールに従って取り込みを実行します。
 

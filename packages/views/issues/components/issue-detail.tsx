@@ -20,6 +20,7 @@ import { AppLink, useBackOrReplace } from "../../navigation";
 import { IssueRelationsSection } from "./issue-blockers";
 import { IssueDuplicateBanner, isDuplicateIssue } from "./issue-duplicates";
 import { IssueSourceBadge } from "./issue-source-icon";
+import { TapdPullBugsButton } from "./tapd-pull-bugs-button";
 import { IssueSubStatusBar } from "./issue-sub-status";
 import {
   AlertTriangle,
@@ -4158,7 +4159,8 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             disabled={guest}
             onMarkDone={() => handleUpdateField({ status: "done" })}
           />
-          <div data-mc="issue-title">
+          <div className="flex flex-wrap items-start gap-2">
+          <div data-mc="issue-title" className="min-w-0 flex-1">
           {guest && <div className={cn("w-full leading-snug", titleSizeClass)}>{issue.title}</div>}
           {!guest && titleLazy.active && (
             <div className={titleLazy.ready ? undefined : "hidden"}>
@@ -4213,6 +4215,13 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             >
               {issue.title}
             </div>
+          )}
+          </div>
+          {!guest && (
+            <TapdPullBugsButton
+              issueId={issue.id}
+              externalSource={issue.external_source}
+            />
           )}
           </div>
           {titleConflictDraft !== null ? (

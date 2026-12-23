@@ -2322,5 +2322,13 @@
     "awaiting_reply": "Awaiting reply",
     "awaiting_review": "Awaiting review",
     "mark_done": "Mark done"
+  },
+  "tapd_pull_bugs": {
+    "button": "Pull bug list",
+    "loading": "Pulling...",
+    "toast_created": "Created {{created}} sub-issues from TAPD ({{skipped}} already existed)",
+    "toast_all_existing": "All {{skipped}} matching bugs already exist as issues",
+    "toast_empty": "No unresolved bugs assigned to {{owner}} under this story",
+    "toast_error": "Couldn't pull bugs from TAPD"
   }
 }

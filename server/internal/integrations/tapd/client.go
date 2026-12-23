@@ -374,6 +374,41 @@ func (c *Client) ListItems(ctx context.Context, kind ItemKind, p ListParams) ([]
 	return out, nil
 }
 
+// RelatedBugIDs returns the bug IDs linked to one story via
+// /stories/get_related_bugs. TAPD may return either relation rows
+// ({"bug_id": ...}) or wrapped Bug objects ({"Bug": {"id": ...}}); this
+// handles both and deduplicates the IDs while preserving order.
+func (c *Client) RelatedBugIDs(ctx context.Context, workspaceID, storyID string) ([]string, error) {
+	data, err := c.get(ctx, "/stories/get_related_bugs", url.Values{
+		"workspace_id": {workspaceID},
+		"story_id":     {storyID},
+	})
+	if err != nil {
+		return nil, err
+	}
+	objs, err := unwrapList(data, "Bug")
+	if err != nil {
+		return nil, fmt.Errorf("decode tapd related bugs: %w", err)
+	}
+	seen := make(map[string]struct{}, len(objs))
+	out := make([]string, 0, len(objs))
+	for _, o := range objs {
+		id := o.str("bug_id")
+		if id == "" {
+			id = o.str("id")
+		}
+		if id == "" {
+			continue
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		out = append(out, id)
+	}
+	return out, nil
+}
+
 // CustomFieldNames maps the item kind's custom field keys to their display
 // names, e.g. {"custom_field_one": "测试人员"}.
 func (c *Client) CustomFieldNames(ctx context.Context, workspaceID string, kind ItemKind) (map[string]string, error) {

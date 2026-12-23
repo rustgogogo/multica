@@ -2322,5 +2322,13 @@
     "awaiting_reply": "Esperando respuesta",
     "awaiting_review": "Esperando revisión",
     "mark_done": "Marcar como hecha"
+  },
+  "tapd_pull_bugs": {
+    "button": "Traer errores",
+    "loading": "Trayendo...",
+    "toast_created": "Se crearon {{created}} subtareas desde TAPD ({{skipped}} ya existían)",
+    "toast_all_existing": "Los {{skipped}} errores coincidentes ya existen",
+    "toast_empty": "No hay errores sin resolver asignados a {{owner}} en esta historia",
+    "toast_error": "No se pudieron traer los errores de TAPD"
   }
 }

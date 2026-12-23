@@ -95,12 +95,12 @@ describe("TapdTab", () => {
     apiMocks.listTapdWorkspaceOptions.mockResolvedValue([]);
   });
 
-  it("explains how to enable the integration when the server has it off", async () => {
+  it("shows the load error when the integration cannot be loaded", async () => {
     apiMocks.getTapdIntegration.mockRejectedValue(
-      new ApiError("TAPD integration is not enabled on this server", 503, "Service Unavailable"),
+      new ApiError("TAPD settings couldn't be loaded", 500, "Internal Server Error"),
     );
     renderTab();
-    expect(await screen.findByText("MULTICA_TAPD_SECRET_KEY")).toBeTruthy();
+    expect(await screen.findByText("TAPD settings couldn't be loaded")).toBeTruthy();
   });
 
   it("does not load credentials for members", () => {

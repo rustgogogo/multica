@@ -5,6 +5,7 @@ import {
 } from "@tanstack/react-query";
 import { api } from "../api";
 import { autopilotKeys } from "../autopilots/queries";
+import { issueKeys } from "../issues/queries";
 import { projectKeys } from "../projects/queries";
 import type { TapdIntegration } from "./schema";
 
@@ -129,6 +130,18 @@ export function useRunTapdSync(wsId: string) {
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: tapdKeys.workspaces(wsId) });
       void qc.invalidateQueries({ queryKey: autopilotKeys.all(wsId) });
+    },
+  });
+}
+
+export function usePullTapdStoryBugs(wsId: string, issueId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.pullTapdStoryBugs(issueId),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: issueKeys.children(wsId, issueId) });
+      void qc.invalidateQueries({ queryKey: issueKeys.childProgress(wsId) });
+      void qc.invalidateQueries({ queryKey: issueKeys.list(wsId) });
     },
   });
 }

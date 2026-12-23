@@ -62,3 +62,27 @@ func TestIsTapdIgnoredStatus(t *testing.T) {
 		}
 	}
 }
+
+func TestIsTapdBugUnresolved(t *testing.T) {
+	cases := []struct {
+		key, name string
+		want      bool
+	}{
+		{"new", "未解决", true},
+		{"QA_audited", "C1-重新打开", true},
+		{"assigned", "C2-处理中", true},
+		{"in_progress", "", true},
+		{"suspended", "挂起", true},
+		{"status_17", "A1-暂不处理", false},
+		{"resolved", "D1-已解决", false},
+		{"status_4", "已解决未上线", false},
+		{"closed", "已关闭", false},
+		{"verified", "", false},
+		{"rejected", "E1-已拒绝", false},
+	}
+	for _, c := range cases {
+		if got := isTapdBugUnresolved(c.key, c.name); got != c.want {
+			t.Errorf("isTapdBugUnresolved(%q, %q) = %v, want %v", c.key, c.name, got, c.want)
+		}
+	}
+}

@@ -210,3 +210,37 @@ func TestListItemsBugsAndEmptyData(t *testing.T) {
 		t.Fatalf("url = %s", got)
 	}
 }
+
+func TestRelatedBugIDs(t *testing.T) {
+	t.Run("relation rows deduplicated", func(t *testing.T) {
+		c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/stories/get_related_bugs" {
+				t.Errorf("path = %s", r.URL.Path)
+			}
+			if r.URL.Query().Get("workspace_id") != "20001" || r.URL.Query().Get("story_id") != "1120001" {
+				t.Errorf("query = %s", r.URL.RawQuery)
+			}
+			_, _ = w.Write([]byte(`{"status":1,"data":[{"workspace_id":"20001","story_id":"1120001","bug_id":"1120009"},{"bug_id":"1120010"},{"bug_id":"1120009"}],"info":"success"}`))
+		})
+		ids, err := c.RelatedBugIDs(context.Background(), "20001", "1120001")
+		if err != nil {
+			t.Fatalf("RelatedBugIDs: %v", err)
+		}
+		if len(ids) != 2 || ids[0] != "1120009" || ids[1] != "1120010" {
+			t.Fatalf("ids = %v, want [1120009 1120010]", ids)
+		}
+	})
+
+	t.Run("wrapped Bug objects", func(t *testing.T) {
+		c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+			_, _ = w.Write([]byte(`{"status":1,"data":[{"Bug":{"id":"1120009","title":"Broken"}}],"info":"success"}`))
+		})
+		ids, err := c.RelatedBugIDs(context.Background(), "20001", "1120001")
+		if err != nil {
+			t.Fatalf("RelatedBugIDs: %v", err)
+		}
+		if len(ids) != 1 || ids[0] != "1120009" {
+			t.Fatalf("ids = %v, want [1120009]", ids)
+		}
+	})
+}

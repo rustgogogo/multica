@@ -3,12 +3,7 @@ title: TAPD
 description: Vincule espaços do TAPD a projetos do Multica e importe histórias e bugs como tarefas em uma programação.
 ---
 
-import { Callout } from "fumadocs-ui/components/callout";
 import { Step, Steps } from "fumadocs-ui/components/steps";
-
-<Callout type="warn">
-O servidor precisa definir `MULTICA_TAPD_SECRET_KEY` (32 bytes codificados em base64, por exemplo `openssl rand -base64 32`). Sem ela, **Configurações → TAPD** informa que a integração não está ativada neste servidor.
-</Callout>
 
 A integração com o TAPD importa histórias e bugs do TAPD como [tarefas](/issues) do Multica. Cada espaço do TAPD é vinculado a um [projeto](/projects), e uma [automação](/autopilots) do sistema executa a importação em uma programação.
 

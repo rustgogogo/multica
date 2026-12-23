@@ -57,10 +57,17 @@ func (h *Handler) tapdIntegrationResponse(ctx context.Context, row db.TapdIntegr
 	return resp
 }
 
-// requireTapdEnabled answers 503 when the server has no TAPD secret key.
-func (h *Handler) requireTapdEnabled(w http.ResponseWriter) bool {
+// newTapdClient builds the client used to check an access token against TAPD.
+// Tests replace it to point at a fake TAPD server.
+var newTapdClient = func(accessToken string) *tapd.Client {
+	return tapd.NewClient(tapd.Config{AccessToken: accessToken})
+}
+
+// requireTapdSecretBox answers 503 when the handler was built without a TAPD
+// secret box. The server always wires one; only hand-built handlers lack it.
+func (h *Handler) requireTapdSecretBox(w http.ResponseWriter) bool {
 	if h.TapdSecretBox == nil {
-		writeError(w, http.StatusServiceUnavailable, "TAPD integration is not enabled on this server")
+		writeError(w, http.StatusServiceUnavailable, "TAPD integration is unavailable")
 		return false
 	}
 	return true
@@ -69,6 +76,9 @@ func (h *Handler) requireTapdEnabled(w http.ResponseWriter) bool {
 // tapdClientFor loads and decrypts the workspace's TAPD credentials. It
 // writes the error response itself and returns ok=false on failure.
 func (h *Handler) tapdClientFor(w http.ResponseWriter, r *http.Request, workspaceID pgtype.UUID) (*tapd.Client, db.TapdIntegration, bool) {
+	if !h.requireTapdSecretBox(w) {
+		return nil, db.TapdIntegration{}, false
+	}
 	row, err := h.Queries.GetTapdIntegration(r.Context(), workspaceID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		writeError(w, http.StatusConflict, "configure TAPD credentials first")
@@ -85,13 +95,10 @@ func (h *Handler) tapdClientFor(w http.ResponseWriter, r *http.Request, workspac
 		writeError(w, http.StatusConflict, "the stored TAPD token cannot be decrypted; save the access token again")
 		return nil, row, false
 	}
-	return tapd.NewClient(tapd.Config{AccessToken: string(token)}), row, true
+	return newTapdClient(string(token)), row, true
 }
 
 func (h *Handler) GetTapdIntegration(w http.ResponseWriter, r *http.Request) {
-	if !h.requireTapdEnabled(w) {
-		return
-	}
 	wsID, ok := parseUUIDOrBadRequest(w, chi.URLParam(r, "id"), "workspace_id")
 	if !ok {
 		return
@@ -115,7 +122,7 @@ type PutTapdIntegrationRequest struct {
 }
 
 func (h *Handler) PutTapdIntegration(w http.ResponseWriter, r *http.Request) {
-	if !h.requireTapdEnabled(w) {
+	if !h.requireTapdSecretBox(w) {
 		return
 	}
 	wsID, ok := parseUUIDOrBadRequest(w, chi.URLParam(r, "id"), "workspace_id")
@@ -136,6 +143,18 @@ func (h *Handler) PutTapdIntegration(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "access_token is required")
 		return
 	}
+	// Reject a token TAPD does not accept before storing it.
+	if err := newTapdClient(accessToken).Verify(r.Context()); err != nil {
+		msg := "TAPD rejected the access token"
+		if !tapd.IsUnauthorized(err) {
+			msg = "failed to verify the TAPD access token: " + err.Error()
+			if len(msg) > tapdVerifyErrorMaxLen {
+				msg = msg[:tapdVerifyErrorMaxLen]
+			}
+		}
+		writeError(w, http.StatusBadRequest, msg)
+		return
+	}
 	sealed, err := h.TapdSecretBox.Seal([]byte(accessToken))
 	if err != nil {
 		slog.Error("tapd: seal token failed", "error", err)
@@ -152,6 +171,16 @@ func (h *Handler) PutTapdIntegration(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to store TAPD credentials")
 		return
 	}
+	// The token was just accepted by TAPD, so record the row as verified.
+	row, err = h.Queries.UpdateTapdIntegrationVerified(r.Context(), db.UpdateTapdIntegrationVerifiedParams{
+		WorkspaceID: wsID,
+		Status:      tapdStatusConnected,
+	})
+	if err != nil {
+		slog.Warn("tapd: save verification failed", append(logger.RequestAttrs(r), "error", err)...)
+		writeError(w, http.StatusInternalServerError, "failed to save TAPD verification result")
+		return
+	}
 	writeJSON(w, http.StatusOK, h.tapdIntegrationResponse(r.Context(), row))
 }
 
@@ -159,9 +188,6 @@ func (h *Handler) PutTapdIntegration(w http.ResponseWriter, r *http.Request) {
 // link, and pauses the sync autopilot. Imported issues and the autopilot's
 // run history stay.
 func (h *Handler) DeleteTapdIntegration(w http.ResponseWriter, r *http.Request) {
-	if !h.requireTapdEnabled(w) {
-		return
-	}
 	wsID, ok := parseUUIDOrBadRequest(w, chi.URLParam(r, "id"), "workspace_id")
 	if !ok {
 		return
@@ -201,9 +227,6 @@ func (h *Handler) DeleteTapdIntegration(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *Handler) PostTapdIntegrationVerify(w http.ResponseWriter, r *http.Request) {
-	if !h.requireTapdEnabled(w) {
-		return
-	}
 	wsID, ok := parseUUIDOrBadRequest(w, chi.URLParam(r, "id"), "workspace_id")
 	if !ok {
 		return

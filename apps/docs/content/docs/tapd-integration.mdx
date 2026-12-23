@@ -3,12 +3,7 @@ title: TAPD
 description: Bind TAPD workspaces to Multica projects and import their stories and bugs as issues on a schedule.
 ---
 
-import { Callout } from "fumadocs-ui/components/callout";
 import { Step, Steps } from "fumadocs-ui/components/steps";
-
-<Callout type="warn">
-The server must set `MULTICA_TAPD_SECRET_KEY` (base64-encoded 32 bytes, for example `openssl rand -base64 32`). Without it, **Settings → TAPD** shows that the integration is not enabled on this server.
-</Callout>
 
 The TAPD integration imports stories and bugs from TAPD into Multica as [issues](/issues). Each TAPD workspace is bound to one [project](/projects), and a system [autopilot](/autopilots) runs the import on a schedule.
 

@@ -2322,5 +2322,13 @@
     "awaiting_reply": "Aguardando resposta",
     "awaiting_review": "Aguardando revisão",
     "mark_done": "Marcar como concluída"
+  },
+  "tapd_pull_bugs": {
+    "button": "Puxar lista de bugs",
+    "loading": "Puxando...",
+    "toast_created": "{{created}} subtarefas criadas do TAPD ({{skipped}} já existiam)",
+    "toast_all_existing": "Todos os {{skipped}} bugs correspondentes já existem",
+    "toast_empty": "Nenhum bug não resolvido atribuído a {{owner}} nesta história",
+    "toast_error": "Não foi possível puxar os bugs do TAPD"
   }
 }

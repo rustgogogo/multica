@@ -27,9 +27,6 @@ type tapdImportRequest struct {
 // Multica" links for items no sync has imported yet; an item that is already
 // imported is returned as is.
 func (h *Handler) PostTapdImport(w http.ResponseWriter, r *http.Request) {
-	if !h.requireTapdEnabled(w) {
-		return
-	}
 	wsID, ok := parseUUIDOrBadRequest(w, chi.URLParam(r, "id"), "workspace_id")
 	if !ok {
 		return

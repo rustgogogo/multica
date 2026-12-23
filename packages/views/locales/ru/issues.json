@@ -2518,5 +2518,13 @@
     "awaiting_reply": "Ждёт ответа",
     "awaiting_review": "Ждёт проверки",
     "mark_done": "Отметить выполненной"
+  },
+  "tapd_pull_bugs": {
+    "button": "Загрузить баги",
+    "loading": "Загрузка...",
+    "toast_created": "Создано {{created}} подзадач из TAPD ({{skipped}} уже существовали)",
+    "toast_all_existing": "Все {{skipped}} найденных багов уже существуют",
+    "toast_empty": "Под этой историей нет нерешённых багов для {{owner}}",
+    "toast_error": "Не удалось загрузить баги из TAPD"
   }
 }

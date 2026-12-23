@@ -3,12 +3,7 @@ title: TAPD
 description: TAPD 워크스페이스를 Multica 프로젝트에 연결하고 스토리와 버그를 일정에 따라 태스크로 가져옵니다.
 ---
 
-import { Callout } from "fumadocs-ui/components/callout";
 import { Step, Steps } from "fumadocs-ui/components/steps";
-
-<Callout type="warn">
-서버에 `MULTICA_TAPD_SECRET_KEY`(base64로 인코딩한 32바이트, 예: `openssl rand -base64 32`)를 설정해야 합니다. 설정하지 않으면 **설정 → TAPD**에 이 서버에서 TAPD 연동이 활성화되어 있지 않다고 표시됩니다.
-</Callout>
 
 TAPD 연동은 TAPD의 스토리와 버그를 Multica [태스크](/issues)로 가져옵니다. 각 TAPD 워크스페이스는 하나의 [프로젝트](/projects)에 연결되며, 시스템 [오토파일럿](/autopilots)이 일정에 따라 가져오기를 실행합니다.
 

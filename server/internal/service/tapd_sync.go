@@ -41,6 +41,7 @@ var ErrTapdNotConfigured = errors.New("TAPD integration is not configured")
 type TapdItemLister interface {
 	CurrentUserNick(ctx context.Context) (string, error)
 	ListItems(ctx context.Context, kind tapd.ItemKind, p tapd.ListParams) ([]tapd.Item, error)
+	RelatedBugIDs(ctx context.Context, workspaceID, storyID string) ([]string, error)
 	StatusMap(ctx context.Context, workspaceID string, kind tapd.ItemKind, workitemTypeID string) (map[string]string, error)
 	CustomFieldNames(ctx context.Context, workspaceID string, kind tapd.ItemKind) (map[string]string, error)
 	IterationName(ctx context.Context, workspaceID, iterationID string) (string, error)
@@ -199,6 +200,10 @@ type tapdSyncContext struct {
 	creatorType string
 	creatorID   pgtype.UUID
 	prefix      string
+	// parentIssueID, when valid, creates new items as sub-issues of this issue.
+	parentIssueID pgtype.UUID
+	// projectID, when valid, overrides link.ProjectID for newly created items.
+	projectID pgtype.UUID
 	// statusMaps caches status display names per workflow.
 	statusMaps map[string]map[string]string
 	// customNames caches custom field display names per item kind.
@@ -410,6 +415,10 @@ func (s *TapdSyncService) upsertItem(ctx context.Context, sc *tapdSyncContext, i
 	}
 	description := tapdIssueDescription(item, info)
 	prefix := sc.prefix
+	projectID := link.ProjectID
+	if sc.projectID.Valid {
+		projectID = sc.projectID
+	}
 	created, err := s.Issues.Create(ctx, IssueCreateParams{
 		WorkspaceID:    link.WorkspaceID,
 		Title:          title,
@@ -418,7 +427,8 @@ func (s *TapdSyncService) upsertItem(ctx context.Context, sc *tapdSyncContext, i
 		Priority:       tapdPriority(item.Priority),
 		CreatorType:    sc.creatorType,
 		CreatorID:      sc.creatorID,
-		ProjectID:      link.ProjectID,
+		ParentIssueID:  sc.parentIssueID,
+		ProjectID:      projectID,
 		AllowDuplicate: true,
 		ExternalSource: source,
 		ExternalID:     externalID,

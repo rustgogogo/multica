@@ -2227,5 +2227,13 @@
     "awaiting_reply": "답변 대기",
     "awaiting_review": "검토 대기",
     "mark_done": "완료로 표시"
+  },
+  "tapd_pull_bugs": {
+    "button": "버그 목록 가져오기",
+    "loading": "가져오는 중...",
+    "toast_created": "TAPD에서 하위 작업 {{created}}개를 생성했습니다 ({{skipped}}개는 이미 존재)",
+    "toast_all_existing": "해당하는 미해결 버그 {{skipped}}개가 모두 이미 존재합니다",
+    "toast_empty": "이 스토리에 {{owner}} 담당 미해결 버그가 없습니다",
+    "toast_error": "TAPD에서 버그 목록을 가져오지 못했습니다"
   }
 }

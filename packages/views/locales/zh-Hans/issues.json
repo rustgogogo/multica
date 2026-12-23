@@ -2227,5 +2227,13 @@
     "awaiting_reply": "待回复",
     "awaiting_review": "待审核",
     "mark_done": "标记为已完成"
+  },
+  "tapd_pull_bugs": {
+    "button": "拉取缺陷列表",
+    "loading": "拉取中...",
+    "toast_created": "已创建 {{created}} 个缺陷子任务（跳过 {{skipped}} 个已存在）",
+    "toast_all_existing": "{{skipped}} 个未解决缺陷均已存在，未重复创建",
+    "toast_empty": "该需求下没有属于 {{owner}} 的未解决缺陷",
+    "toast_error": "拉取缺陷列表失败"
   }
 }

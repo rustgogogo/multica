@@ -67,9 +67,6 @@ func writeTapdUpstreamError(w http.ResponseWriter, r *http.Request, action strin
 }
 
 func (h *Handler) ListTapdWorkspaces(w http.ResponseWriter, r *http.Request) {
-	if !h.requireTapdEnabled(w) {
-		return
-	}
 	wsID, ok := parseUUIDOrBadRequest(w, chi.URLParam(r, "id"), "workspace_id")
 	if !ok {
 		return
@@ -89,9 +86,6 @@ func (h *Handler) ListTapdWorkspaces(w http.ResponseWriter, r *http.Request) {
 // ListTapdWorkspaceOptions lists the TAPD workspaces the access token's user
 // participates in, for picking one to bind.
 func (h *Handler) ListTapdWorkspaceOptions(w http.ResponseWriter, r *http.Request) {
-	if !h.requireTapdEnabled(w) {
-		return
-	}
 	wsID, ok := parseUUIDOrBadRequest(w, chi.URLParam(r, "id"), "workspace_id")
 	if !ok {
 		return
@@ -123,9 +117,6 @@ type BindTapdWorkspaceRequest struct {
 // link without creating another project. The first link creates the
 // tapd_sync system autopilot.
 func (h *Handler) PostTapdBindWorkspace(w http.ResponseWriter, r *http.Request) {
-	if !h.requireTapdEnabled(w) {
-		return
-	}
 	wsID, ok := parseUUIDOrBadRequest(w, chi.URLParam(r, "id"), "workspace_id")
 	if !ok {
 		return
@@ -226,9 +217,6 @@ func (h *Handler) PostTapdBindWorkspace(w http.ResponseWriter, r *http.Request) 
 // DeleteTapdWorkspaceLink stops syncing one TAPD workspace. Issues already
 // imported stay in their project.
 func (h *Handler) DeleteTapdWorkspaceLink(w http.ResponseWriter, r *http.Request) {
-	if !h.requireTapdEnabled(w) {
-		return
-	}
 	wsID, ok := parseUUIDOrBadRequest(w, chi.URLParam(r, "id"), "workspace_id")
 	if !ok {
 		return
@@ -248,9 +236,6 @@ func (h *Handler) DeleteTapdWorkspaceLink(w http.ResponseWriter, r *http.Request
 // autopilot, so it shows up in the autopilot's run history like scheduled
 // runs. Responds with the finished run.
 func (h *Handler) PostTapdSync(w http.ResponseWriter, r *http.Request) {
-	if !h.requireTapdEnabled(w) {
-		return
-	}
 	wsID, ok := parseUUIDOrBadRequest(w, chi.URLParam(r, "id"), "workspace_id")
 	if !ok {
 		return

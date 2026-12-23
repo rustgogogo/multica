@@ -2,7 +2,9 @@
 import { describe, expect, it } from "vitest";
 import {
   EMPTY_TAPD_INTEGRATION,
+  EMPTY_TAPD_PULL_STORY_BUGS_RESULT,
   parseTapdIntegration,
+  parseTapdPullStoryBugsResult,
   parseTapdSyncResult,
   parseTapdWorkspaceLink,
   parseTapdWorkspaceOptions,
@@ -111,5 +113,29 @@ describe("parseTapdWorkspaceOptions", () => {
 
   it("returns an empty list for garbage", () => {
     expect(parseTapdWorkspaceOptions("x")).toEqual([]);
+  });
+});
+
+describe("parseTapdPullStoryBugsResult", () => {
+  it("parses a valid pull summary", () => {
+    expect(
+      parseTapdPullStoryBugsResult({
+        owner: "alice",
+        total_related: 5,
+        matched: 3,
+        created: 2,
+        skipped: 1,
+      }),
+    ).toEqual({
+      owner: "alice",
+      total_related: 5,
+      matched: 3,
+      created: 2,
+      skipped: 1,
+    });
+  });
+
+  it("falls back safely for malformed responses", () => {
+    expect(parseTapdPullStoryBugsResult("bad")).toEqual(EMPTY_TAPD_PULL_STORY_BUGS_RESULT);
   });
 });

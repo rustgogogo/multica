@@ -24,7 +24,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@multica/ui/components/ui/alert-dialog";
-import { ApiError } from "@multica/core/api";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useCurrentMember } from "@multica/core/permissions";
 import { useWorkspacePaths } from "@multica/core/paths";
@@ -72,8 +71,6 @@ export function TapdTab() {
     ...tapdIntegrationOptions(wsId),
     enabled: !!wsId && isManager,
   });
-  const serverDisabled =
-    integrationQuery.error instanceof ApiError && integrationQuery.error.status === 503;
   const integration = integrationQuery.data;
 
   return (
@@ -83,25 +80,7 @@ export function TapdTab() {
       scope="workspace"
     >
       {member && !isManager ? <SettingsReadOnlyNotice wsId={wsId} /> : null}
-      {!isManager ? null : serverDisabled ? (
-        <SettingsSection>
-          <SettingsCard>
-            <SettingsRow
-              label={t(($) => $.tapd.not_enabled_title)}
-              description={
-                <>
-                  {t(($) => $.tapd.not_enabled_description)}{" "}
-                  <code className="rounded-xs bg-muted px-1 py-0.5 text-micro">
-                    MULTICA_TAPD_SECRET_KEY
-                  </code>
-                </>
-              }
-            >
-              {null}
-            </SettingsRow>
-          </SettingsCard>
-        </SettingsSection>
-      ) : integrationQuery.isError ? (
+      {!isManager ? null : integrationQuery.isError ? (
         <p className="text-caption text-destructive">
           {errorMessage(integrationQuery.error, t(($) => $.tapd.load_failed))}
         </p>

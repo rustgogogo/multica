@@ -2322,5 +2322,13 @@
     "awaiting_reply": "En attente de réponse",
     "awaiting_review": "En attente de revue",
     "mark_done": "Marquer terminée"
+  },
+  "tapd_pull_bugs": {
+    "button": "Importer les bugs",
+    "loading": "Importation...",
+    "toast_created": "{{created}} sous-tâches créées depuis TAPD ({{skipped}} déjà existantes)",
+    "toast_all_existing": "Les {{skipped}} bugs correspondants existent déjà",
+    "toast_empty": "Aucun bug non résolu assigné à {{owner}} sous cette story",
+    "toast_error": "Impossible d'importer les bugs depuis TAPD"
   }
 }

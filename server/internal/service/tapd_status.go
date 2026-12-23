@@ -77,3 +77,13 @@ func isTapdIgnoredStatus(name string) bool {
 	}
 	return false
 }
+
+// isTapdBugUnresolved reports whether a TAPD bug is still unresolved (i.e.
+// neither ignored nor already resolved/closed/cancelled).
+func isTapdBugUnresolved(key, name string) bool {
+	if isTapdIgnoredStatus(name) {
+		return false
+	}
+	status := mapTapdStatus(key, name)
+	return status == issuestatus.Todo || status == issuestatus.InProgress || status == issuestatus.Backlog
+}
