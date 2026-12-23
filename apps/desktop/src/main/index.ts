@@ -22,6 +22,7 @@ import {
   setupDaemonManager,
 } from "./daemon-manager";
 import { setupLocalDirectory } from "./local-directory";
+import { setupGithubStar } from "./github-star";
 import { setupThemeFolder } from "./theme-folder";
 import { setupVoiceInput } from "./voice";
 import { configureLinuxFileDialogs } from "./linux-file-dialog";
@@ -95,10 +96,19 @@ import {
   type WindowState,
 } from "./window-state";
 import {
-  encodeIssueWindowArgument,
+  encodeEntityWindowArgument,
+  entityWindowDedupeKey,
+  NAVIGATE_ENTITY_WINDOW_CHANNEL,
+  OPEN_ENTITY_WINDOW_CHANNEL,
+  OPEN_IN_MAIN_WINDOW_CHANNEL,
+  parseEntityWindowPath,
+  parseEntityWindowRequest,
+  parseInAppWorkspacePath,
   parseIssueWindowRequest,
-  type IssueWindowContext,
-} from "../shared/issue-window";
+  REPORT_ENTITY_WINDOW_PATH_CHANNEL,
+  type EntityWindowContext,
+  type ParsedEntityWindowPath,
+} from "../shared/entity-window";
 import {
   encodeWorkspaceWindowArgument,
   FOCUS_WORKSPACE_WINDOW_CHANNEL,
@@ -207,11 +217,11 @@ function freezeBreadcrumbPath(): string {
 }
 
 const mainWindows = new MainWindowRegistry<BrowserWindow>();
-const issueWindows = new Set<BrowserWindow>();
-const issueWindowPaths = new WeakMap<BrowserWindow, string>();
+const entityWindows = new Set<BrowserWindow>();
+const entityWindowStates = new WeakMap<BrowserWindow, ParsedEntityWindowPath>();
 const authSessionCoordinator = new AuthSessionCoordinator<BrowserWindow>(
   (window) => {
-    issueWindows.delete(window);
+    entityWindows.delete(window);
     if (!window.isDestroyed()) window.close();
   },
 );
@@ -249,19 +259,35 @@ function isSystemTrayDark(): boolean {
   );
 }
 
+// Windows with a full-window overlay open (see `window:setImmersive`).
+const immersiveWindows = new WeakSet<BrowserWindow>();
+
+function applyWindowsTitleBarOverlay(
+  window: BrowserWindow,
+  kind: "main" | "issue",
+  isDark: boolean,
+): void {
+  if (process.platform !== "win32" || typeof window.setTitleBarOverlay !== "function") {
+    return;
+  }
+  window.setTitleBarOverlay(
+    resolveWindowsTitleBarOverlay(kind, isDark, {
+      immersive: immersiveWindows.has(window),
+    }),
+  );
+}
+
 function syncWindowChromeTheme(): void {
   const isDark = isWindowDark();
   const applyToWindow = (window: BrowserWindow, kind: "main" | "issue") => {
     if (window.isDestroyed()) return;
     window.setBackgroundColor(resolveWindowBackgroundColor(kind, isDark));
-    if (process.platform === "win32" && typeof window.setTitleBarOverlay === "function") {
-      window.setTitleBarOverlay(resolveWindowsTitleBarOverlay(kind, isDark));
-    }
+    applyWindowsTitleBarOverlay(window, kind, isDark);
   };
   for (const window of mainWindows.all()) {
     applyToWindow(window, "main");
   }
-  for (const window of issueWindows) {
+  for (const window of entityWindows) {
     applyToWindow(window, "issue");
   }
   daemonTrayController?.setDark(isSystemTrayDark());
@@ -436,13 +462,13 @@ function handleDeepLink(url: string): void {
       if (!callback) return;
       const returnPath = callback.returnTo?.split("?")[0] ?? null;
       if (returnPath) {
-        for (const issueWindow of issueWindows) {
+        for (const entityWindow of entityWindows) {
           if (
-            !issueWindow.isDestroyed() &&
-            issueWindowPaths.get(issueWindow) === returnPath
+            !entityWindow.isDestroyed() &&
+            entityWindowStates.get(entityWindow)?.path.split("?")[0] === returnPath
           ) {
-            focusWindow(issueWindow);
-            issueWindow.webContents.send(APP_CONNECT_CALLBACK_CHANNEL, callback);
+            focusWindow(entityWindow);
+            entityWindow.webContents.send(APP_CONNECT_CALLBACK_CHANNEL, callback);
             return;
           }
         }
@@ -758,7 +784,25 @@ function createMainWindow(saved: WindowState = {}): BrowserWindow {
   return window;
 }
 
-function createIssueWindow(context: IssueWindowContext): void {
+function openEntityWindow(context: EntityWindowContext): void {
+  const dedupeKey = entityWindowDedupeKey(context);
+  if (dedupeKey) {
+    for (const existing of entityWindows) {
+      if (existing.isDestroyed()) continue;
+      const state = entityWindowStates.get(existing);
+      if (!state || entityWindowDedupeKey(state) !== dedupeKey) continue;
+      focusWindow(existing);
+      if (state.path !== context.path && !existing.webContents.isDestroyed()) {
+        entityWindowStates.set(existing, context);
+        existing.webContents.send(NAVIGATE_ENTITY_WINDOW_CHANNEL, context.path);
+      }
+      return;
+    }
+  }
+  createEntityWindow(context);
+}
+
+function createEntityWindow(context: EntityWindowContext): void {
   const systemLocale = getSystemLocale();
   lastKnownSystemLocale = systemLocale;
 
@@ -781,15 +825,15 @@ function createIssueWindow(context: IssueWindowContext): void {
     webPreferences: createRendererWebPreferences(
       join(__dirname, "../preload/index.js"),
       systemLocale,
-      [encodeIssueWindowArgument(context)],
+      [encodeEntityWindowArgument(context)],
     ),
   });
 
-  issueWindows.add(window);
-  issueWindowPaths.set(window, context.path);
+  entityWindows.add(window);
+  entityWindowStates.set(window, context);
   authSessionCoordinator.registerIssueWindow(window);
   window.on("closed", () => {
-    issueWindows.delete(window);
+    entityWindows.delete(window);
     authSessionCoordinator.unregisterIssueWindow(window);
   });
 
@@ -828,7 +872,7 @@ function createIssueWindow(context: IssueWindowContext): void {
       ? undefined
       : (payload) =>
           writeFreezeBreadcrumb(freezeBreadcrumbPath(), {
-            ownerId: `issue:${window.id}`,
+            ownerId: `${context.kind}:${window.id}`,
             kind: payload.kind,
             context: payload.context,
             ts: Date.now(),
@@ -837,7 +881,7 @@ function createIssueWindow(context: IssueWindowContext): void {
     clearBreadcrumb: is.dev
       ? undefined
       : () =>
-          clearFreezeBreadcrumb(freezeBreadcrumbPath(), `issue:${window.id}`),
+          clearFreezeBreadcrumb(freezeBreadcrumbPath(), `${context.kind}:${window.id}`),
     log: devLog,
   });
 
@@ -992,6 +1036,18 @@ if (!gotTheLock) {
       BrowserWindow.fromWebContents(event.sender)?.close();
     });
 
+    ipcMain.handle(OPEN_ENTITY_WINDOW_CHANNEL, (event, request: unknown) => {
+      if (!BrowserWindow.fromWebContents(event.sender)) {
+        return { ok: false, reason: "invalid_request" } as const;
+      }
+      const context = parseEntityWindowRequest(request);
+      if (!context) {
+        return { ok: false, reason: "invalid_request" } as const;
+      }
+      openEntityWindow(context);
+      return { ok: true } as const;
+    });
+
     ipcMain.handle("window:open-issue", (event, request: unknown) => {
       if (!BrowserWindow.fromWebContents(event.sender)) {
         return { ok: false, reason: "invalid_request" } as const;
@@ -1000,7 +1056,32 @@ if (!gotTheLock) {
       if (!context) {
         return { ok: false, reason: "invalid_request" } as const;
       }
-      createIssueWindow(context);
+      openEntityWindow(context);
+      return { ok: true } as const;
+    });
+
+    ipcMain.on(REPORT_ENTITY_WINDOW_PATH_CHANNEL, (event, rawPath: unknown) => {
+      const window = BrowserWindow.fromWebContents(event.sender);
+      if (!window || !entityWindows.has(window)) return;
+      const parsed = parseEntityWindowPath(rawPath);
+      if (!parsed) return;
+      entityWindowStates.set(window, parsed);
+    });
+
+    ipcMain.handle(OPEN_IN_MAIN_WINDOW_CHANNEL, (event, rawPath: unknown) => {
+      if (!BrowserWindow.fromWebContents(event.sender)) {
+        return { ok: false, reason: "invalid_request" } as const;
+      }
+      const parsed = parseInAppWorkspacePath(rawPath);
+      if (!parsed) {
+        return { ok: false, reason: "invalid_request" } as const;
+      }
+      const target = mainWindows.findByWorkspace(parsed.workspaceSlug);
+      dispatchToMainRenderer(
+        WORKSPACE_OPEN_PATH_CHANNEL,
+        { path: parsed.path, navigate: true },
+        target,
+      );
       return { ok: true } as const;
     });
 
@@ -1149,19 +1230,32 @@ if (!gotTheLock) {
         }
         return;
       }
-      if (issueWindows.has(sourceWindow)) {
+      if (entityWindows.has(sourceWindow)) {
         authSessionCoordinator.reportIssue(sourceWindow, userId);
       }
     });
 
-    // IPC: toggle immersive mode — hides the macOS traffic lights so full-screen
-    // modals (e.g. create-workspace) can place UI in the top-left corner
-    // without fighting the native window controls' hit-test.
+    // IPC: toggle immersive mode for full-screen overlays. macOS hides the
+    // traffic lights so overlays (e.g. create-workspace) can place UI in the
+    // top-left corner without fighting the native controls' hit-test.
+    // Windows cannot hide its caption buttons; overlays pad around them, and
+    // the glyphs switch to light so they stay visible on the dark overlay.
     ipcMain.handle("window:setImmersive", (event, immersive: boolean) => {
-      if (process.platform !== "darwin") return;
-      BrowserWindow.fromWebContents(event.sender)?.setWindowButtonVisibility(
-        !immersive,
-      );
+      const window = BrowserWindow.fromWebContents(event.sender);
+      if (!window || window.isDestroyed()) return;
+      if (process.platform === "darwin") {
+        window.setWindowButtonVisibility(!immersive);
+        return;
+      }
+      if (process.platform === "win32") {
+        if (immersive) immersiveWindows.add(window);
+        else immersiveWindows.delete(window);
+        applyWindowsTitleBarOverlay(
+          window,
+          entityWindows.has(window) ? "issue" : "main",
+          isWindowDark(),
+        );
+      }
     });
 
     ipcMain.handle("window:foreground", (event) =>
@@ -1215,7 +1309,7 @@ if (!gotTheLock) {
       if (mainWindows.has(sourceWindow)) {
         if (!authSessionCoordinator.hasActiveMainSession(sourceWindow)) return;
       } else if (
-        !issueWindows.has(sourceWindow) ||
+        !entityWindows.has(sourceWindow) ||
         !authSessionCoordinator.isCurrentIssueSession(sourceWindow)
       ) {
         return;
@@ -1346,6 +1440,13 @@ if (!gotTheLock) {
       onDownloadStateChange: (state) => {
         appMenuController?.setUpdateState(state);
         daemonTrayController?.setUpdateState(state);
+      },
+      getPreferredPromptWindow: () => {
+        const focused = BrowserWindow.getFocusedWindow();
+        if (focused && !focused.isDestroyed() && mainWindows.has(focused)) {
+          return focused;
+        }
+        return mainWindows.mostRecent();
       },
     });
     const daemonController = setupDaemonManager(
@@ -1490,6 +1591,7 @@ if (!gotTheLock) {
     });
 
     setupLocalDirectory(() => mainWindows.mostRecent());
+    setupGithubStar();
     setupThemeFolder();
     setupVoiceInput();
 

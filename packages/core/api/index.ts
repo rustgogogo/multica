@@ -26,7 +26,7 @@ export {
   parseAccountDeletionBlockers,
   parseAccountDeletionChanged,
 } from "./schemas";
-export type { DuplicateIssueErrorBody, MobileQRSession } from "./schemas";
+export type { RuntimeRestart, DuplicateIssueErrorBody, MobileQRSession } from "./schemas";
 export { WSClient } from "./ws-client";
 export { setApiRequestObserver } from "./request-observer";
 export type { ApiRequestObserver } from "./request-observer";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Ban,
@@ -46,6 +46,7 @@ const KNOWN_TOOLS = new Set([
   "list_docs",
   "get_doc",
   "list_agents_and_squads",
+  "list_members",
   "create_issue",
   "update_issue",
   "add_comment",
@@ -76,13 +77,8 @@ export function MulticaMcpLogs({
   const timeAgo = useTimeAgo();
   const workspace = useCurrentWorkspace();
 
-  const workspaceId = workspace?.id ?? null;
-
-  const [scopeState, setScopeState] = useState<{ workspaceId: string | null; scope: LogScope }>({
-    workspaceId,
-    scope: "me",
-  });
-  const scope: LogScope = scopeState.workspaceId === workspaceId ? scopeState.scope : "me";
+  const requestId = useRef(0);
+  const [scope, setScope] = useState<LogScope>("me");
   const [canViewWorkspace, setCanViewWorkspace] = useState(false);
   const [filter, setFilter] = useState<LogFilter>("all");
   const [clientFilter, setClientFilter] = useState<string>(ALL_CLIENTS_VALUE);
@@ -107,7 +103,10 @@ export function MulticaMcpLogs({
         if (filter === "failed") params.status = "failed";
         if (clientFilter !== ALL_CLIENTS_VALUE) params.client = clientFilter;
       }
-      if (before) params.before = before;
+      if (before) {
+        params.before = before;
+        params.include_clients = false;
+      }
       return params;
     },
     [clientFilter, filter, focusedCommentId, scope],
@@ -115,6 +114,7 @@ export function MulticaMcpLogs({
 
   const fetchLogs = useCallback(
     async (opts?: { refresh?: boolean; before?: string }) => {
+      const id = ++requestId.current;
       const isLoadMore = !!opts?.before;
       if (isLoadMore) {
         setLoadingMore(true);
@@ -125,8 +125,9 @@ export function MulticaMcpLogs({
       }
       try {
         const res = await api.listMcpCallLogs(buildParams(opts?.before));
+        if (id !== requestId.current) return;
         setLogs((prev) => (isLoadMore ? [...prev, ...res.logs] : res.logs));
-        setClients(res.clients);
+        if (!isLoadMore) setClients(res.clients);
         setHasMore(res.has_more);
         setNextCursor(res.next_cursor);
         setCanViewWorkspace(Boolean(res.can_view_workspace));
@@ -135,13 +136,16 @@ export function MulticaMcpLogs({
           setExpandedIds(new Set([res.logs[0]!.id]));
         }
       } catch {
-        if (!isLoadMore) {
+        if (id === requestId.current && !isLoadMore) {
+          setNextCursor(undefined);
           setLoadFailed(true);
         }
       } finally {
-        setLoading(false);
-        setRefreshing(false);
-        setLoadingMore(false);
+        if (id === requestId.current) {
+          setLoading(false);
+          setRefreshing(false);
+          setLoadingMore(false);
+        }
       }
     },
     [buildParams, focusedCommentId],
@@ -270,7 +274,7 @@ export function MulticaMcpLogs({
               <div
                 role="group"
                 aria-label={t(($) => $.multica_mcp.logs.scope_label)}
-                className="inline-flex items-center gap-0.5 rounded-md bg-muted p-0.5"
+                className="inline-flex items-center divide-x divide-surface-border overflow-hidden rounded-md border border-surface-border bg-surface"
               >
                 {SCOPE_OPTIONS.map((opt) => {
                   const active = scope === opt;
@@ -280,14 +284,15 @@ export function MulticaMcpLogs({
                       type="button"
                       aria-pressed={active}
                       onClick={() => {
-                        setScopeState({ workspaceId, scope: opt });
+                        if (!active) setClients([]);
+                        setScope(opt);
                         setClientFilter(ALL_CLIENTS_VALUE);
                       }}
                       className={cn(
-                        "inline-flex h-6.5 items-center rounded-sm px-2.5 text-caption font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                        "inline-flex h-7 items-center px-2.5 text-caption font-medium transition-colors duration-100 ease-ui-out outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring motion-reduce:transition-none",
                         active
-                          ? "bg-surface text-foreground shadow-surface"
-                          : "text-muted-foreground hover:text-foreground",
+                          ? "bg-muted/80 text-foreground"
+                          : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
                       )}
                     >
                       {opt === "me"
@@ -302,7 +307,7 @@ export function MulticaMcpLogs({
             <div
               role="group"
               aria-label={t(($) => $.multica_mcp.logs.filter_label)}
-              className="inline-flex items-center gap-0.5 rounded-md bg-muted p-0.5"
+              className="inline-flex items-center divide-x divide-surface-border overflow-hidden rounded-md border border-surface-border bg-surface"
             >
               {FILTER_OPTIONS.map((opt) => {
                 const active = filter === opt;
@@ -313,10 +318,10 @@ export function MulticaMcpLogs({
                     aria-pressed={active}
                     onClick={() => setFilter(opt)}
                     className={cn(
-                      "inline-flex h-6.5 items-center rounded-sm px-2.5 text-caption font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                      "inline-flex h-7 items-center px-2.5 text-caption font-medium transition-colors duration-100 ease-ui-out outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring motion-reduce:transition-none",
                       active
-                        ? "bg-surface text-foreground shadow-surface"
-                        : "text-muted-foreground hover:text-foreground",
+                        ? "bg-muted/80 text-foreground"
+                        : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
                     )}
                   >
                     {t(($) => $.multica_mcp.logs.filters[opt])}
@@ -636,7 +641,7 @@ export function MulticaMcpLogs({
             type="button"
             variant="outline"
             size="sm"
-            disabled={loadingMore}
+            disabled={loadingMore || refreshing || loading}
             onClick={() => void fetchLogs({ before: nextCursor })}
           >
             {loadingMore ? (
